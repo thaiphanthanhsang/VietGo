@@ -1,0 +1,20 @@
+/** Màu thương hiệu VietGo: teal + nền kem + coral (không dùng tím). */
+export const colors = {
+  primary: '#008D9B',
+  primaryDark: '#006F7D',
+  primarySoft: '#E3F6F5',
+  coral: '#FF7164',
+  navy: '#162E3A',
+  text: '#1F3440',
+  muted: '#8498A0',
+  subtle: '#A9B7BB',
+  cream: '#FFFCF7',
+  background: '#FAFBF8',
+  white: '#FFFFFF',
+  line: '#E8EFED',
+  aqua: '#DEF4F2',
+  orange: '#FF9D39',
+  green: '#16A77C',
+  red: '#E65368',
+  scrim: 'rgba(10,40,48,0.45)',
+};
