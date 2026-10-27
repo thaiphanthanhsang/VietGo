@@ -1,7 +1,6 @@
 import React from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import { AppText, Button, MessageCard, TextLink } from '../../../components';
-import { SAMPLE_LOCATION } from '../../../constants/locations';
+import { AppText, Button, MessageCard } from '../../../components';
 import { useNearbyPlaces } from '../../../hooks/useNearbyPlaces';
 import { colors, fontSize, radius, spacing } from '../../../theme';
 import type { NearbyPlace } from '../../../types/place';
@@ -16,15 +15,7 @@ export function NearbySection({
 }: {
   onPlacePress: (place: NearbyPlace) => void;
 }) {
-  const {
-    status,
-    places,
-    message,
-    isSampleLocation,
-    enableLocation,
-    useSampleLocation,
-    retry,
-  } = useNearbyPlaces();
+  const { status, places, message, enableLocation, retry } = useNearbyPlaces();
 
   if (status === 'checking' || status === 'loading') {
     return (
@@ -48,7 +39,6 @@ export function NearbySection({
           VietGo chỉ dùng vị trí khi bạn đang mở app để tìm địa điểm gần đây.
         </AppText>
         <Button label="Bật vị trí" onPress={enableLocation} />
-        <SampleLocationLink onPress={useSampleLocation} />
       </MessageCard>
     );
   }
@@ -60,9 +50,6 @@ export function NearbySection({
           {message}
         </AppText>
         <Button label="Thử lại" variant="outline" onPress={retry} />
-        {isSampleLocation ? null : (
-          <SampleLocationLink onPress={useSampleLocation} />
-        )}
       </MessageCard>
     );
   }
@@ -80,15 +67,6 @@ export function NearbySection({
 
   return (
     <>
-      {isSampleLocation ? (
-        <AppText
-          size={fontSize.small}
-          color={colors.orange}
-          style={styles.sampleNote}
-        >
-          Đang dùng vị trí mẫu: {SAMPLE_LOCATION.label}
-        </AppText>
-      ) : null}
       <FlatList
         horizontal
         data={suggestions}
@@ -107,16 +85,6 @@ export function NearbySection({
     </>
   );
 }
-
-/** Lối thoát khi không có vị trí thật: xem thử với vị trí mẫu, có ghi rõ là vị trí mẫu. */
-const SampleLocationLink = ({ onPress }: { onPress: () => void }) => (
-  <TextLink
-    label={`Xem thử với vị trí mẫu (${SAMPLE_LOCATION.label})`}
-    size={fontSize.small}
-    onPress={onPress}
-    style={styles.sampleLink}
-  />
-);
 
 const Gap = () => <View style={{ width: spacing.md }} />;
 
@@ -140,8 +108,6 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -spacing.gutter },
   listContent: { paddingHorizontal: spacing.gutter, paddingBottom: spacing.sm },
   credit: { marginTop: spacing.xs },
-  sampleNote: { marginBottom: spacing.sm },
-  sampleLink: { alignSelf: 'center', paddingVertical: spacing.xs },
   loadingRow: { flexDirection: 'row', gap: spacing.md },
   skeleton: {
     width: PLACE_CARD_WIDTH,

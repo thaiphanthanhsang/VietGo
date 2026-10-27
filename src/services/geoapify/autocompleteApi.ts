@@ -1,4 +1,4 @@
-import type { Coordinates } from '../../types/location';
+  import type { Coordinates } from '../../types/location';
 import { requestGeoapify } from './geoapifyClient';
 
 /** Một kết quả thô của Geocoding Autocomplete (đã lọc trong Việt Nam). */
