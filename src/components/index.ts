@@ -1,7 +1,18 @@
 export { AppText } from './AppText';
 export { Button } from './Button';
+export { CategoryPill } from './CategoryPill';
+export { Chip } from './Chip';
+export { EmptyState } from './EmptyState';
 export { FormScreen } from './FormScreen';
+export { Icon } from './Icon';
+export type { IconName } from './Icon';
+export { IconButton } from './IconButton';
 export { Logo } from './Logo';
+export { MessageCard } from './MessageCard';
+export { PlaceImage } from './PlaceImage';
 export { PlaceholderScreen } from './PlaceholderScreen';
+export { SearchBarButton } from './SearchBarButton';
+export { SearchInput } from './SearchInput';
+export { SectionHeader } from './SectionHeader';
 export { TextField } from './TextField';
 export { TextLink } from './TextLink';

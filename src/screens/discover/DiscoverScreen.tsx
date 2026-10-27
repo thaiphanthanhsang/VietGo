@@ -1,4 +1,104 @@
 import React from 'react';
-import { PlaceholderScreen } from '../../components';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  AppText,
+  CategoryPill,
+  Icon,
+  SearchBarButton,
+  SectionHeader,
+} from '../../components';
+import { useAppNavigation } from '../../hooks/useAppNavigation';
+import { colors, fontSize, spacing } from '../../theme';
+import { showComingSoon } from '../../utils/comingSoon';
+import { DiscoverHeader } from './components/DiscoverHeader';
+import { NearbySection } from './components/NearbySection';
+import { WeekendSection } from './components/WeekendSection';
 
-export const DiscoverScreen = () => <PlaceholderScreen title="Khám phá" />;
+// Các màn đích chưa làm (Địa điểm gần bạn, Chi tiết tỉnh/địa điểm, Thông báo, Bản đồ)
+// tạm báo "sắp có" thay vì để nút không phản hồi.
+export function DiscoverScreen() {
+  const navigation = useAppNavigation();
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <DiscoverHeader
+          onNotificationsPress={() => showComingSoon('Thông báo')}
+        />
+
+        <SearchBarButton
+          placeholder="Tìm địa điểm, tỉnh thành, trải nghiệm..."
+          onPress={() => navigation.navigate('Search')}
+        />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Mở địa điểm quanh bạn"
+          onPress={() => showComingSoon('Địa điểm gần bạn')}
+          style={styles.nearbyLink}
+        >
+          <Icon name="location" size={16} color={colors.primary} />
+          <AppText bold size={fontSize.small}>
+            Địa điểm gần bạn
+          </AppText>
+          <Icon name="chevron-forward" size={13} color={colors.muted} />
+        </Pressable>
+
+        <View style={styles.pills}>
+          <CategoryPill
+            label="Cà phê"
+            icon="cafe"
+            onPress={() =>
+              navigation.navigate('Search', { initialFilter: 'cafe' })
+            }
+          />
+          <CategoryPill
+            label="Ăn uống"
+            icon="restaurant"
+            onPress={() =>
+              navigation.navigate('Search', { initialFilter: 'food' })
+            }
+          />
+          <CategoryPill
+            label="Check-in"
+            icon="camera"
+            onPress={() =>
+              navigation.navigate('Search', { initialFilter: 'checkin' })
+            }
+          />
+        </View>
+
+        <SectionHeader
+          title="Gợi ý gần bạn"
+          linkLabel="Xem bản đồ"
+          onLinkPress={() => showComingSoon('Bản đồ địa điểm gần bạn')}
+        />
+        <NearbySection onPlacePress={place => showComingSoon(place.name)} />
+
+        <WeekendSection
+          onProvincePress={province =>
+            showComingSoon(province.city ?? province.name)
+          }
+          onSeeMapPress={() => showComingSoon('Bản đồ')}
+        />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: colors.cream },
+  content: { padding: spacing.gutter, paddingBottom: spacing.xl * 2 },
+  nearbyLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: spacing.md,
+    minHeight: 22,
+  },
+  pills: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+});

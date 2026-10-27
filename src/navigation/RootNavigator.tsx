@@ -4,7 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { useAuth } from '../hooks/useAuth';
 import { colors } from '../theme';
 import { AuthNavigator } from './AuthNavigator';
-import { MainTabNavigator } from './MainTabNavigator';
+import { AppNavigator } from './AppNavigator';
 
 /** Chọn luồng theo trạng thái đăng nhập: đã đăng nhập thì vào tab chính. */
 export function RootNavigator() {
@@ -20,7 +20,7 @@ export function RootNavigator() {
 
   return (
     <NavigationContainer>
-      {user ? <MainTabNavigator /> : <AuthNavigator />}
+      {user ? <AppNavigator /> : <AuthNavigator />}
     </NavigationContainer>
   );
 }

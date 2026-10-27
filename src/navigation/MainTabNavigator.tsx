@@ -1,5 +1,6 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Icon, IconName } from '../components';
 import { CommunityScreen } from '../screens/community/CommunityScreen';
 import { DiscoverScreen } from '../screens/discover/DiscoverScreen';
 import { MapScreen } from '../screens/map/MapScreen';
@@ -10,11 +11,23 @@ import type { MainTabParamList } from '../types/navigation';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
+// Icon đặc khi tab đang chọn, icon viền khi không chọn.
+const TAB_ICONS: Record<
+  keyof MainTabParamList,
+  { active: IconName; inactive: IconName }
+> = {
+  Discover: { active: 'compass', inactive: 'compass-outline' },
+  Map: { active: 'map', inactive: 'map-outline' },
+  Trips: { active: 'briefcase', inactive: 'briefcase-outline' },
+  Community: { active: 'people', inactive: 'people-outline' },
+  Profile: { active: 'person', inactive: 'person-outline' },
+};
+
 /** 5 tab chính: Khám phá, Bản đồ, Chuyến đi, Cộng đồng, Cá nhân. */
 export function MainTabNavigator() {
   return (
     <Tab.Navigator
-      screenOptions={{
+      screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
@@ -22,7 +35,14 @@ export function MainTabNavigator() {
           backgroundColor: colors.white,
           borderTopColor: colors.line,
         },
-      }}
+        tabBarIcon: ({ focused, color, size }) => (
+          <Icon
+            name={TAB_ICONS[route.name][focused ? 'active' : 'inactive']}
+            size={size}
+            color={color}
+          />
+        ),
+      })}
     >
       <Tab.Screen
         name="Discover"

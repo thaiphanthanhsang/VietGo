@@ -1,0 +1,17 @@
+import React from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { SearchScreen } from '../screens/search/SearchScreen';
+import type { AppStackParamList } from '../types/navigation';
+import { MainTabNavigator } from './MainTabNavigator';
+
+const Stack = createNativeStackNavigator<AppStackParamList>();
+
+/** Luồng cho người đã đăng nhập: các tab chính, và các màn mở chồng lên trên (Tìm kiếm...). */
+export function AppNavigator() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+      <Stack.Screen name="Search" component={SearchScreen} />
+    </Stack.Navigator>
+  );
+}

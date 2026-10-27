@@ -1,3 +1,6 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { SearchFilter } from './search';
+
 /** Màn hình của luồng chưa đăng nhập. */
 export type AuthStackParamList = {
   Login: undefined;
@@ -11,4 +14,11 @@ export type MainTabParamList = {
   Trips: undefined;
   Community: undefined;
   Profile: undefined;
+};
+
+/** Luồng sau khi đăng nhập: các tab chính và những màn hình mở chồng lên trên. */
+export type AppStackParamList = {
+  MainTabs: NavigatorScreenParams<MainTabParamList>;
+  /** `initialFilter`: mở sẵn bộ lọc (ví dụ bấm "Cà phê" ở trang Khám phá). */
+  Search: { initialFilter?: SearchFilter } | undefined;
 };
