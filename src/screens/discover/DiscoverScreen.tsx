@@ -10,12 +10,13 @@ import {
 } from '../../components';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 import { colors, fontSize, spacing } from '../../theme';
+import { nearbyPlaceToDetail } from '../../utils/toPlaceDetail';
 import { showComingSoon } from '../../utils/comingSoon';
 import { DiscoverHeader } from './components/DiscoverHeader';
 import { NearbySection } from './components/NearbySection';
 import { WeekendSection } from './components/WeekendSection';
 
-// Các màn đích chưa làm (Địa điểm gần bạn, Chi tiết tỉnh/địa điểm, Thông báo, Bản đồ)
+// Các màn đích chưa làm (Địa điểm gần bạn, Thông báo, Bản đồ)
 // tạm báo "sắp có" thay vì để nút không phản hồi.
 export function DiscoverScreen() {
   const navigation = useAppNavigation();
@@ -77,11 +78,17 @@ export function DiscoverScreen() {
           linkLabel="Xem bản đồ"
           onLinkPress={() => showComingSoon('Bản đồ địa điểm gần bạn')}
         />
-        <NearbySection onPlacePress={place => showComingSoon(place.name)} />
+        <NearbySection
+          onPlacePress={place =>
+            navigation.navigate('PlaceDetail', {
+              place: nearbyPlaceToDetail(place),
+            })
+          }
+        />
 
         <WeekendSection
           onProvincePress={province =>
-            showComingSoon(province.city ?? province.name)
+            navigation.navigate('ProvinceDetail', { provinceId: province.id })
           }
           onSeeMapPress={() => showComingSoon('Bản đồ')}
         />

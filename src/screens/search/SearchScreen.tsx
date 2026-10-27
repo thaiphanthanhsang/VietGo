@@ -10,8 +10,7 @@ import { colors, spacing } from '../../theme';
 import type { Province } from '../../types/province';
 import type { AppStackParamList } from '../../types/navigation';
 import type { SearchFilter, SearchHit } from '../../types/search';
-import { showComingSoon } from '../../utils/comingSoon';
-import { PlaceDetailSheet } from './components/PlaceDetailSheet';
+import { searchHitToDetail } from '../../utils/toPlaceDetail';
 import { SearchFilterBar } from './components/SearchFilterBar';
 import { SearchResults } from './components/SearchResults';
 import { SearchSuggestions } from './components/SearchSuggestions';
@@ -22,7 +21,6 @@ export function SearchScreen({ navigation, route }: Props) {
   const presetFilter = route.params?.initialFilter;
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<SearchFilter>(presetFilter ?? 'all');
-  const [selectedHit, setSelectedHit] = useState<SearchHit | null>(null);
 
   const {
     coordinates,
@@ -34,11 +32,12 @@ export function SearchScreen({ navigation, route }: Props) {
 
   const openHit = (hit: SearchHit) => {
     Keyboard.dismiss();
-    setSelectedHit(hit);
+    navigation.navigate('PlaceDetail', { place: searchHitToDetail(hit) });
   };
-  // Màn bản đồ tỉnh chưa làm nên tạm báo "sắp có".
-  const openProvince = (province: Province) =>
-    showComingSoon(`Bản đồ ${province.city ?? province.name}`);
+  const openProvince = (province: Province) => {
+    Keyboard.dismiss();
+    navigation.navigate('ProvinceDetail', { provinceId: province.id });
+  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -92,11 +91,6 @@ export function SearchScreen({ navigation, route }: Props) {
           Dữ liệu © OpenStreetMap contributors · Powered by Geoapify
         </AppText>
       </ScrollView>
-
-      <PlaceDetailSheet
-        hit={selectedHit}
-        onClose={() => setSelectedHit(null)}
-      />
     </SafeAreaView>
   );
 }
