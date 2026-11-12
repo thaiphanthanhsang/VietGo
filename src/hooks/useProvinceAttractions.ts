@@ -3,16 +3,21 @@ import { attractionsNear } from '../services/attractions/attractionsNear';
 import type { TravelPlace } from '../types/place';
 import type { Province } from '../types/province';
 
-type State =
+type LoadState =
   | { status: 'loading' }
   | { status: 'ready'; places: TravelPlace[] }
   | { status: 'error'; message: string };
 
-/** Điểm du lịch của một tỉnh, tải khi mở màn hình; `reload` để thử lại khi lỗi. */
-export function useProvinceAttractions(province: Province) {
-  const [state, setState] = useState<State>({ status: 'loading' });
+/**
+ * Điểm du lịch của một tỉnh, tải khi `province` đổi. `province = null` thì chưa tải gì (`status: 'idle'`).
+ * `reload` để thử lại khi lỗi.
+ */
+export function useProvinceAttractions(province: Province | null) {
+  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
 
-  const load = useCallback(() => {
+  useEffect(() => {
+    if (!province) return;
     let cancelled = false;
     setState({ status: 'loading' });
     attractionsNear(province.id, province.lat, province.lng)
@@ -28,9 +33,9 @@ export function useProvinceAttractions(province: Province) {
     return () => {
       cancelled = true;
     };
-  }, [province.id, province.lat, province.lng]);
+  }, [province, attempt]);
 
-  useEffect(load, [load]);
+  const reload = useCallback(() => setAttempt(count => count + 1), []);
 
-  return { ...state, reload: load };
+  return province ? { ...state, reload } : { status: 'idle' as const, reload };
 }

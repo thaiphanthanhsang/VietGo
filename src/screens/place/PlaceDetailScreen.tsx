@@ -90,9 +90,20 @@ export function PlaceDetailScreen({ navigation, route }: Props) {
         ) : null}
 
         <Button
+          label="Xem trên bản đồ"
+          variant="outline"
+          onPress={() =>
+            navigation.navigate('MainTabs', {
+              screen: 'Map',
+              params: { pin: place },
+            })
+          }
+          style={styles.directions}
+        />
+        <Button
           label="Chỉ đường"
           onPress={() => openDirections(place.lat, place.lng)}
-          style={styles.directions}
+          style={styles.secondButton}
         />
         <AppText
           size={fontSize.caption}
@@ -123,5 +134,6 @@ const styles = StyleSheet.create({
   kind: { marginTop: spacing.md },
   description: { marginTop: spacing.md, lineHeight: fontSize.body * 1.5 },
   directions: { marginTop: spacing.xl },
+  secondButton: { marginTop: spacing.md },
   note: { marginTop: spacing.md },
 });

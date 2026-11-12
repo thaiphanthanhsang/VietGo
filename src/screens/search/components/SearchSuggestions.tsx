@@ -1,6 +1,12 @@
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { AppText, Button, Chip, MessageCard } from '../../../components';
+import {
+  AppText,
+  Button,
+  Chip,
+  MessageCard,
+  SEARCH_FILTERS,
+} from '../../../components';
 import { getProvinceById } from '../../../data/provinces';
 import { colors, fontSize, spacing } from '../../../theme';
 import type { Province } from '../../../types/province';
@@ -8,7 +14,6 @@ import type { SearchFilter, SearchHit } from '../../../types/search';
 import { matchesFilter } from '../../../utils/searchFilter';
 import { PlaceResultRow } from './PlaceResultRow';
 import { ResultSectionTitle } from './ResultSectionTitle';
-import { SEARCH_FILTERS } from './SearchFilterBar';
 
 const FEATURED_PROVINCE_IDS = [
   'hcm',

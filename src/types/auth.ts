@@ -7,6 +7,8 @@ export type AuthContextValue = {
   isLoading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (name: string, email: string, password: string) => Promise<void>;
+  /** Trả về `false` nếu người dùng tự đóng hộp chọn tài khoản Google. */
+  signInWithGoogle: () => Promise<boolean>;
   sendPasswordReset: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
 };

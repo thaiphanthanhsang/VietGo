@@ -16,10 +16,11 @@ import { DiscoverHeader } from './components/DiscoverHeader';
 import { NearbySection } from './components/NearbySection';
 import { WeekendSection } from './components/WeekendSection';
 
-// Các màn đích chưa làm (Địa điểm gần bạn, Thông báo, Bản đồ)
+// Màn Thông báo chưa làm nên tạm báo "sắp có" thay vì để nút không phản hồi.
 // tạm báo "sắp có" thay vì để nút không phản hồi.
 export function DiscoverScreen() {
   const navigation = useAppNavigation();
+  const openMap = () => navigation.navigate('MainTabs', { screen: 'Map' });
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -39,7 +40,7 @@ export function DiscoverScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Mở địa điểm quanh bạn"
-          onPress={() => showComingSoon('Địa điểm gần bạn')}
+          onPress={() => navigation.navigate('NearbyMap')}
           style={styles.nearbyLink}
         >
           <Icon name="location" size={16} color={colors.primary} />
@@ -54,21 +55,21 @@ export function DiscoverScreen() {
             label="Cà phê"
             icon="cafe"
             onPress={() =>
-              navigation.navigate('Search', { initialFilter: 'cafe' })
+              navigation.navigate('NearbyMap', { initialFilter: 'cafe' })
             }
           />
           <CategoryPill
             label="Ăn uống"
             icon="restaurant"
             onPress={() =>
-              navigation.navigate('Search', { initialFilter: 'food' })
+              navigation.navigate('NearbyMap', { initialFilter: 'food' })
             }
           />
           <CategoryPill
             label="Check-in"
             icon="camera"
             onPress={() =>
-              navigation.navigate('Search', { initialFilter: 'checkin' })
+              navigation.navigate('NearbyMap', { initialFilter: 'checkin' })
             }
           />
         </View>
@@ -76,7 +77,7 @@ export function DiscoverScreen() {
         <SectionHeader
           title="Gợi ý gần bạn"
           linkLabel="Xem bản đồ"
-          onLinkPress={() => showComingSoon('Bản đồ địa điểm gần bạn')}
+          onLinkPress={() => navigation.navigate('NearbyMap')}
         />
         <NearbySection
           onPlacePress={place =>
@@ -90,7 +91,7 @@ export function DiscoverScreen() {
           onProvincePress={province =>
             navigation.navigate('ProvinceDetail', { provinceId: province.id })
           }
-          onSeeMapPress={() => showComingSoon('Bản đồ')}
+          onSeeMapPress={openMap}
         />
       </ScrollView>
     </SafeAreaView>

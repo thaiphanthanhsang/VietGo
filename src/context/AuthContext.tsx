@@ -1,5 +1,6 @@
 import React, { createContext, useEffect, useMemo, useState } from 'react';
 import type { User } from '@react-native-firebase/auth';
+import { signInWithGoogle } from '../services/googleAuthService';
 import {
   registerWithEmail,
   requestPasswordReset,
@@ -30,6 +31,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isLoading,
       signIn: signInWithEmail,
       signUp: registerWithEmail,
+      signInWithGoogle,
       sendPasswordReset: requestPasswordReset,
       signOut: signOutCurrentUser,
     }),

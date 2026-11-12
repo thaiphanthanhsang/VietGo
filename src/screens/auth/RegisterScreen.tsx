@@ -5,6 +5,8 @@ import {
   AppText,
   Button,
   FormScreen,
+  GoogleButton,
+  OrDivider,
   TextField,
   TextLink,
 } from '../../components';
@@ -21,7 +23,7 @@ import {
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
 export function RegisterScreen({ navigation }: Props) {
-  const { signUp } = useAuth();
+  const { signUp, signInWithGoogle } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -44,6 +46,21 @@ export function RegisterScreen({ navigation }: Props) {
       setFormError(getAuthErrorMessage(error));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
+
+  const handleGoogleSignIn = async () => {
+    setFormError('');
+    setIsGoogleSubmitting(true);
+    try {
+      await signInWithGoogle();
+      // Thành công: RootNavigator tự chuyển vào app. Người dùng tự đóng hộp chọn thì không báo lỗi.
+    } catch (error) {
+      setFormError(getAuthErrorMessage(error));
+    } finally {
+      setIsGoogleSubmitting(false);
     }
   };
 
@@ -116,6 +133,9 @@ export function RegisterScreen({ navigation }: Props) {
         loading={isSubmitting}
         style={styles.submit}
       />
+
+      <OrDivider />
+      <GoogleButton onPress={handleGoogleSignIn} loading={isGoogleSubmitting} />
 
       <View style={styles.footer}>
         <AppText color={colors.muted}>Đã có tài khoản?</AppText>
