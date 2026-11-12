@@ -8,6 +8,7 @@ import {
   signOut,
   updateProfile,
 } from '@react-native-firebase/auth';
+import { signOutOfGoogle } from './googleAuthService';
 import { createUserProfile } from './userService';
 
 /** Lắng nghe đăng nhập/đăng xuất. Trả về hàm để huỷ lắng nghe. */
@@ -47,5 +48,6 @@ export async function requestPasswordReset(email: string) {
 }
 
 export async function signOutCurrentUser() {
+  await signOutOfGoogle();
   await signOut(getAuth());
 }

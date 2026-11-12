@@ -17,6 +17,8 @@ type NearbyState = {
    */
   status: 'checking' | 'needPermission' | 'loading' | 'ready' | 'error';
   places: NearbyPlace[];
+  /** Vị trí thật của người dùng khi `status = 'ready'`. */
+  coordinates?: Coordinates;
   message?: string;
 };
 
@@ -42,7 +44,7 @@ export function useNearbyPlaces() {
         coordinates.lng,
         NEARBY_RADIUS_M,
       );
-      setState({ status: 'ready', places });
+      setState({ status: 'ready', places, coordinates });
       // Danh sách đã hiện bằng ảnh minh hoạ; ảnh thật (Wikidata) tải sau rồi cập nhật.
       attachWikidataPhotos(places).then(changed => {
         if (changed && requestId.current === currentRequest) {

@@ -1,9 +1,9 @@
 import React from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
-import { Chip } from '../../../components';
-import type { IconName } from '../../../components';
-import { spacing } from '../../../theme';
-import type { SearchFilter } from '../../../types/search';
+import { spacing } from '../theme';
+import type { SearchFilter } from '../types/search';
+import { Chip } from './Chip';
+import type { IconName } from './Icon';
 
 export const SEARCH_FILTERS: {
   key: SearchFilter;

@@ -1,5 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { NearbyMapScreen } from '../screens/nearby/NearbyMapScreen';
 import { PlaceDetailScreen } from '../screens/place/PlaceDetailScreen';
 import { ProvinceDetailScreen } from '../screens/province/ProvinceDetailScreen';
 import { SearchScreen } from '../screens/search/SearchScreen';
@@ -14,6 +15,7 @@ export function AppNavigator() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="MainTabs" component={MainTabNavigator} />
       <Stack.Screen name="Search" component={SearchScreen} />
+      <Stack.Screen name="NearbyMap" component={NearbyMapScreen} />
       <Stack.Screen name="ProvinceDetail" component={ProvinceDetailScreen} />
       <Stack.Screen name="PlaceDetail" component={PlaceDetailScreen} />
     </Stack.Navigator>

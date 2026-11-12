@@ -2,7 +2,12 @@ import React, { useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppText, IconButton, SearchInput } from '../../components';
+import {
+  AppText,
+  IconButton,
+  SearchFilterBar,
+  SearchInput,
+} from '../../components';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation';
 import { useNearbyHits } from '../../hooks/useNearbyHits';
 import { useSearch } from '../../hooks/useSearch';
@@ -11,7 +16,6 @@ import type { Province } from '../../types/province';
 import type { AppStackParamList } from '../../types/navigation';
 import type { SearchFilter, SearchHit } from '../../types/search';
 import { searchHitToDetail } from '../../utils/toPlaceDetail';
-import { SearchFilterBar } from './components/SearchFilterBar';
 import { SearchResults } from './components/SearchResults';
 import { SearchSuggestions } from './components/SearchSuggestions';
 
