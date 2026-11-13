@@ -1,5 +1,5 @@
 import { illustrationFor } from '../../data/illustrations';
-import type { NearbyPlace } from '../../types/place';
+import type { NearbyPlace, TravelPlace } from '../../types/place';
 import type { SearchHit } from '../../types/search';
 import type { Coordinates } from '../../types/location';
 import { distanceInMeters } from '../../utils/distance';
@@ -101,5 +101,21 @@ export function autocompleteToSearchHit(
     label,
     isArea: AREA_TYPES.includes(resultType),
     photo: illustrationFor(categories, id, name, 'sights'),
+  };
+}
+
+/** Điểm du lịch của tỉnh → kết quả tìm kiếm (xếp vào nhóm Check-in), để dùng chung giao diện danh sách. */
+export function travelPlaceToSearchHit(place: TravelPlace): SearchHit {
+  return {
+    id: `tp:${place.id}`,
+    name: place.name,
+    address: place.address,
+    lat: place.lat,
+    lng: place.lng,
+    group: 'checkin',
+    isCafe: false,
+    label: place.kind,
+    isArea: false,
+    photo: place.photo,
   };
 }

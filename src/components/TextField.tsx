@@ -26,7 +26,11 @@ export function TextField({ label, error, ...inputProps }: TextFieldProps) {
         placeholderTextColor={colors.subtle}
         autoCapitalize="none"
         {...inputProps}
-        style={[styles.input, error ? styles.inputError : null]}
+        style={[
+          styles.input,
+          inputProps.multiline ? styles.multiline : null,
+          error ? styles.inputError : null,
+        ]}
       />
       {error ? (
         <AppText
@@ -53,6 +57,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     fontSize: fontSize.body,
     color: colors.text,
+  },
+  multiline: {
+    minHeight: 96,
+    paddingTop: spacing.md,
+    textAlignVertical: 'top',
   },
   inputError: { borderColor: colors.red },
   error: { marginTop: spacing.xs },

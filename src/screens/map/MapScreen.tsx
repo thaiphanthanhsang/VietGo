@@ -7,6 +7,7 @@ import {
   BottomPanel,
   Button,
   Icon,
+  ProvincePickerModal,
   TravelMap,
 } from '../../components';
 import { neighborRings } from '../../data/neighborMask';
@@ -31,7 +32,6 @@ import { showComingSoon } from '../../utils/comingSoon';
 import { MapActionBar } from './components/MapActionBar';
 import { PinPanel } from './components/PinPanel';
 import { ProvincePanel } from './components/ProvincePanel';
-import { ProvincePickerModal } from './components/ProvincePickerModal';
 import { RegionTabs } from './components/RegionTabs';
 
 type Props = BottomTabScreenProps<MainTabParamList, 'Map'>;
@@ -341,6 +341,7 @@ export function MapScreen({ navigation, route }: Props) {
 
       <ProvincePickerModal
         visible={isPickerOpen}
+        height={Math.round(screenHeight * 0.7)}
         onClose={() => setIsPickerOpen(false)}
         onSelect={selectProvince}
       />

@@ -5,9 +5,9 @@ import { CommunityScreen } from '../screens/community/CommunityScreen';
 import { DiscoverScreen } from '../screens/discover/DiscoverScreen';
 import { MapScreen } from '../screens/map/MapScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
-import { TripsScreen } from '../screens/trips/TripsScreen';
 import { colors } from '../theme';
 import type { MainTabParamList } from '../types/navigation';
+import { TripsNavigator } from './TripsNavigator';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -29,6 +29,8 @@ export function MainTabNavigator() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
+        // Ẩn thanh tab khi bàn phím mở để không đẩy lên chiếm chỗ của form.
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
@@ -56,7 +58,7 @@ export function MainTabNavigator() {
       />
       <Tab.Screen
         name="Trips"
-        component={TripsScreen}
+        component={TripsNavigator}
         options={{ title: 'Chuyến đi' }}
       />
       <Tab.Screen

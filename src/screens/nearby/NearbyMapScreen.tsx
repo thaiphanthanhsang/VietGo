@@ -44,6 +44,8 @@ const MAX_MARKERS = 60;
 export function NearbyMapScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const map = useRef<TravelMapHandle>(null);
+  // Địa điểm được bấm ở trang Khám phá: chọn sẵn khi dữ liệu và bản đồ đã sẵn sàng, rồi mới bỏ.
+  const pendingPlaceId = useRef(route.params?.selectedPlaceId ?? null);
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<SearchFilter>(
@@ -62,15 +64,29 @@ export function NearbyMapScreen({ navigation, route }: Props) {
     const source = search.isSearching
       ? [...search.nearbyHits, ...search.everywhereHits]
       : nearby.places.map(placeToSearchHit);
-    return source
+    const visible = source
       .filter(hit => matchesFilter(hit, filter))
       .slice(0, MAX_MARKERS);
+    // Điểm được chọn sẵn có thể nằm ngoài MAX_MARKERS: thêm vào để vẫn hiện trên bản đồ.
+    const pinnedId = route.params?.selectedPlaceId;
+    const pinned = pinnedId
+      ? nearby.places.find(place => place.id === pinnedId)
+      : undefined;
+    if (
+      pinned &&
+      !search.isSearching &&
+      !visible.some(h => h.id === `near:${pinned.id}`)
+    ) {
+      visible.unshift(placeToSearchHit(pinned));
+    }
+    return visible;
   }, [
     search.isSearching,
     search.nearbyHits,
     search.everywhereHits,
     nearby.places,
     filter,
+    route.params?.selectedPlaceId,
   ]);
 
   const selectedHit = hits.find(hit => hit.id === selectedId) ?? null;
@@ -85,6 +101,7 @@ export function NearbyMapScreen({ navigation, route }: Props) {
       lat: coordinates.lat,
       lng: coordinates.lng,
     });
+    if (pendingPlaceId.current) return;
     map.current?.send({
       type: 'fly',
       lat: coordinates.lat,
@@ -93,6 +110,16 @@ export function NearbyMapScreen({ navigation, route }: Props) {
       bottom: BOTTOM_AREA_HEIGHT,
     });
   }, [isMapReady, coordinates]);
+
+  // Chọn sẵn địa điểm được bấm ở trang Khám phá và bay tới đó.
+  useEffect(() => {
+    const placeId = pendingPlaceId.current;
+    if (!placeId || (!isMapReady && !loadFailed)) return;
+    const place = nearby.places.find(p => p.id === placeId);
+    if (!place) return;
+    pendingPlaceId.current = null;
+    selectHit(placeToSearchHit(place));
+  }, [isMapReady, loadFailed, nearby.places]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Danh sách hoặc điểm đang chọn đổi: vẽ lại pin.
   useEffect(() => {

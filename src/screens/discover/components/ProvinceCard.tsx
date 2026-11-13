@@ -5,7 +5,7 @@ import { provincePhoto } from '../../../data/provincePhotos';
 import { colors, fontSize, radius, spacing } from '../../../theme';
 import type { Province } from '../../../types/province';
 
-export const PROVINCE_CARD_WIDTH = 172;
+const PROVINCE_CARD_WIDTH = 172;
 
 /** Thẻ điểm đến theo tỉnh: ảnh nền và tên + câu giới thiệu phủ ở đáy ảnh. */
 export function ProvinceCard({

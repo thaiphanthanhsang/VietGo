@@ -3,6 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { IconButton, Logo } from '../../../components';
 import { spacing } from '../../../theme';
 
+/** Cỡ logo ở đầu các tab chính (khớp tab Chuyến đi). */
+const LOGO_SIZE = 28;
+
 /** Đầu trang Khám phá: logo bên trái, nút thông báo bên phải. */
 export function DiscoverHeader({
   onNotificationsPress,
@@ -11,7 +14,7 @@ export function DiscoverHeader({
 }) {
   return (
     <View style={styles.row}>
-      <Logo />
+      <Logo size={LOGO_SIZE} withPlane />
       <IconButton
         icon="notifications-outline"
         label="Thông báo"

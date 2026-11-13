@@ -8,8 +8,6 @@ const API_BASE = 'https://api.geoapify.com';
 const REQUEST_TIMEOUT_MS = 15000;
 const TIMEOUT_MESSAGE = 'Hết thời gian chờ Geoapify';
 
-export const hasGeoapifyKey = !!API_KEY;
-
 type QueryParams = Record<string, string | number>;
 
 /**

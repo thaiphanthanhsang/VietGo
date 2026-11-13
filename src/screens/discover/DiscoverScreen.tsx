@@ -10,7 +10,6 @@ import {
 } from '../../components';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 import { colors, fontSize, spacing } from '../../theme';
-import { nearbyPlaceToDetail } from '../../utils/toPlaceDetail';
 import { showComingSoon } from '../../utils/comingSoon';
 import { DiscoverHeader } from './components/DiscoverHeader';
 import { NearbySection } from './components/NearbySection';
@@ -81,9 +80,7 @@ export function DiscoverScreen() {
         />
         <NearbySection
           onPlacePress={place =>
-            navigation.navigate('PlaceDetail', {
-              place: nearbyPlaceToDetail(place),
-            })
+            navigation.navigate('NearbyMap', { selectedPlaceId: place.id })
           }
         />
 
