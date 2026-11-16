@@ -14,7 +14,7 @@ export type MainTabParamList = {
   /** `provinceId`: mở sẵn một tỉnh; `pin`: ghim một địa điểm (từ màn chi tiết địa điểm). */
   Map: { provinceId?: string; pin?: PlaceDetailData } | undefined;
   Trips: NavigatorScreenParams<TripsStackParamList> | undefined;
-  Community: undefined;
+  Community: NavigatorScreenParams<CommunityStackParamList> | undefined;
   Profile: undefined;
 };
 
@@ -34,6 +34,13 @@ export type TripsStackParamList = {
   AddPlace: { tripId: string; dayNumber: number };
   /** Chia sẻ chuyến đi (riêng tư/công khai). `flow`: đang là bước 3 của luồng tạo chuyến đi. */
   TripPublish: { tripId: string; flow?: boolean };
+};
+
+/** Các màn hình bên trong tab "Cộng đồng" (thanh tab dưới cùng vẫn hiện). */
+export type CommunityStackParamList = {
+  /** `provinceId`: mở sẵn lịch trình của một tỉnh (ví dụ từ trang chi tiết tỉnh hoặc bản đồ). */
+  CommunityList: { provinceId?: string } | undefined;
+  PlanDetail: { tripId: string };
 };
 
 /** Luồng sau khi đăng nhập: các tab chính và những màn hình mở chồng lên trên. */

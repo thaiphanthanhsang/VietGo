@@ -1,7 +1,7 @@
 import { WIKIMEDIA_USER_AGENT } from '../../constants/http';
 import { withTimeout } from '../../utils/withTimeout';
 
-const REQUEST_TIMEOUT_MS = 20000;
+const REQUEST_TIMEOUT_MS = 30000;
 const TIMEOUT_MESSAGE = 'Hết thời gian chờ máy chủ Wikimedia';
 
 /**

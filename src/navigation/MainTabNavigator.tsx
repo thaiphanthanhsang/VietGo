@@ -1,12 +1,12 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Icon, IconName } from '../components';
-import { CommunityScreen } from '../screens/community/CommunityScreen';
 import { DiscoverScreen } from '../screens/discover/DiscoverScreen';
 import { MapScreen } from '../screens/map/MapScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { colors } from '../theme';
 import type { MainTabParamList } from '../types/navigation';
+import { CommunityNavigator } from './CommunityNavigator';
 import { TripsNavigator } from './TripsNavigator';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -63,7 +63,7 @@ export function MainTabNavigator() {
       />
       <Tab.Screen
         name="Community"
-        component={CommunityScreen}
+        component={CommunityNavigator}
         options={{ title: 'Cộng đồng' }}
       />
       <Tab.Screen

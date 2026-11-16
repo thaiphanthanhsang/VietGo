@@ -41,8 +41,9 @@ export function TripPublishScreen({ navigation, route }: Props) {
           <PublishForm
             trip={state.trip}
             days={state.days}
+            defaultVisibility={isFlow ? state.trip.visibility : 'public'}
             onBack={goBack}
-            onDone={navigation.popToTop}
+            onDone={() => navigation.navigate('TripList')}
           />
         ) : (
           <TripLoadMessage state={state} />

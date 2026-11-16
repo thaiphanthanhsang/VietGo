@@ -5,6 +5,11 @@ service cloud.firestore {
     // Hồ sơ người dùng: chỉ chính chủ đọc/ghi.
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
+
+      // Các chuyến đi công khai mà người này đã thích: chỉ chính chủ đọc/ghi.
+      match /likes/{tripId} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
     }
 
     // Chuyến đi.
@@ -13,7 +18,13 @@ service cloud.firestore {
         && (resource.data.visibility == 'public' || resource.data.ownerId == request.auth.uid);
       allow create: if request.auth != null
         && request.resource.data.ownerId == request.auth.uid;
-      allow update, delete: if request.auth != null
+      // Chủ chuyến đi sửa mọi thứ. Người khác chỉ được tăng/giảm 1 lượt thích của chuyến công khai.
+      allow update: if request.auth != null
+        && (resource.data.ownerId == request.auth.uid
+            || (resource.data.visibility == 'public'
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+                && math.abs(request.resource.data.likeCount - resource.data.likeCount) <= 1));
+      allow delete: if request.auth != null
         && resource.data.ownerId == request.auth.uid;
 
       // Từng ngày của chuyến đi: quyền theo chuyến đi cha.

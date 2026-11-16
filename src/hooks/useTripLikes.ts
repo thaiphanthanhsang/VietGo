@@ -1,0 +1,39 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Alert } from 'react-native';
+import { setTripLiked, subscribeToMyLikes } from '../services/tripService';
+import { getFirestoreErrorMessage } from '../utils/firestoreErrors';
+import { useAuth } from './useAuth';
+
+/**
+ * Các chuyến đi người dùng đã thích (cập nhật theo thời gian thực) và hàm thích/bỏ thích.
+ * `isLiked(id)` đổi ngay khi ghi xong, các thẻ dùng chung kết quả này tự đổi theo.
+ */
+export function useTripLikes() {
+  const { user } = useAuth();
+  const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
+  const uid = user?.uid;
+
+  useEffect(() => {
+    if (!uid) return;
+    return subscribeToMyLikes(uid, setLikedIds, () => setLikedIds(new Set()));
+  }, [uid]);
+
+  const isLiked = useCallback(
+    (tripId: string) => likedIds.has(tripId),
+    [likedIds],
+  );
+
+  const toggleLike = useCallback(
+    async (tripId: string) => {
+      if (!uid) return;
+      try {
+        await setTripLiked(uid, tripId, !likedIds.has(tripId));
+      } catch (error) {
+        Alert.alert('Không thực hiện được', getFirestoreErrorMessage(error));
+      }
+    },
+    [uid, likedIds],
+  );
+
+  return { isLiked, toggleLike };
+}

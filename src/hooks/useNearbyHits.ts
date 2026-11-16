@@ -12,7 +12,13 @@ export function useNearbyHits(near: Coordinates | null) {
     let cancelled = false;
     listNearbyHits(near)
       .then(result => !cancelled && setHits(result))
-      .catch(() => !cancelled && setHits([]));
+      .catch(error => {
+        console.warn(
+          '[VietGo] Không tải được địa điểm quanh điểm đến:',
+          (error as Error).message,
+        );
+        if (!cancelled) setHits([]);
+      });
     return () => {
       cancelled = true;
     };

@@ -179,6 +179,16 @@ export function AddPlaceScreen({ navigation, route }: Props) {
         </Card>
       );
     }
+    if (!visible.length && !isSearching && attractions.status === 'error') {
+      return (
+        <Empty
+          title="Không tải được địa điểm"
+          detail={attractions.message}
+          cta="Thử lại"
+          onPress={attractions.reload}
+        />
+      );
+    }
     if (!visible.length) {
       return (
         <View style={{ marginTop: S.lg }}>

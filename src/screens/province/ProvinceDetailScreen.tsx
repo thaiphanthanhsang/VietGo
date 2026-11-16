@@ -5,7 +5,6 @@ import { getProvinceById } from '../../data/provinces';
 import type { AppStackParamList } from '../../types/navigation';
 import { Empty } from '../../ui/Empty';
 import { C, S } from '../../ui/tokens';
-import { showComingSoon } from '../../utils/comingSoon';
 import { ProvinceContent } from './components/ProvinceContent';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'ProvinceDetail'>;
@@ -32,12 +31,22 @@ export function ProvinceDetailScreen({ navigation, route }: Props) {
       province={province}
       onBack={navigation.goBack}
       onPlacePress={place => navigation.navigate('PlaceDetail', { place })}
-      onPlanPress={() => showComingSoon('Chi tiết lịch trình cộng đồng')}
+      onPlanPress={trip =>
+        navigation.navigate('MainTabs', {
+          screen: 'Community',
+          params: {
+            screen: 'PlanDetail',
+            initial: false,
+            params: { tripId: trip.id },
+          },
+        })
+      }
       onCreateTrip={() =>
         navigation.navigate('MainTabs', {
           screen: 'Trips',
           params: {
             screen: 'TripEditor',
+            initial: false,
             params: { provinceId: province.id },
           },
         })

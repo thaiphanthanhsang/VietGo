@@ -53,6 +53,10 @@ export type Trip = {
   completed: boolean;
   /** Tổng số điểm dừng của mọi ngày, để thẻ chuyến đi hiện "N điểm đến" mà không phải đọc từng ngày. */
   stopCount: number;
+  /** Ảnh của vài điểm dừng đầu tiên (tối đa 4), để thẻ cộng đồng hiện ảnh mà không phải đọc từng ngày. */
+  previewPhotos: PlacePhoto[];
+  /** Mã chuyến đi gốc nếu đây là bản sao từ "Dùng lịch trình này"; `null` nếu tự tạo. */
+  sourceTripId: string | null;
   likeCount: number;
   saveCount: number;
   /** Thời điểm đăng công khai (mili giây); `null` nếu chưa đăng. */

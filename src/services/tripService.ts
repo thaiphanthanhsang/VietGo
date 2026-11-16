@@ -6,8 +6,10 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   getFirestore,
+  increment,
   onSnapshot,
   orderBy,
   query,
@@ -24,6 +26,9 @@ import type {
   TripStop,
   TripVisibility,
 } from '../types/trip';
+
+/** Số ảnh xem trước lưu trên thẻ chuyến đi. */
+const MAX_PREVIEW_PHOTOS = 4;
 
 const db = () => getFirestore();
 const tripsCollection = () => collection(db(), 'trips');
@@ -68,6 +73,8 @@ function toTrip(snapshot: RawDoc): Trip {
     visibility: data.visibility ?? 'private',
     completed: data.completed ?? false,
     stopCount: data.stopCount ?? 0,
+    previewPhotos: data.previewPhotos ?? [],
+    sourceTripId: data.sourceTripId ?? null,
     likeCount: data.likeCount ?? 0,
     saveCount: data.saveCount ?? 0,
     postedAt: toMillis(data.postedAt),
@@ -145,6 +152,113 @@ export function subscribeToPublicTrips(
   );
 }
 
+/**
+ * Lắng nghe thời gian thực mọi chuyến đi công khai (trang Cộng đồng).
+ * Sắp xếp ngay trên máy. Dữ liệu cỡ đồ án nên chưa phân trang; sẽ giới hạn khi làm tải dần.
+ */
+export function subscribeToAllPublicTrips(
+  onTrips: (trips: Trip[]) => void,
+  onError: (error: Error) => void,
+) {
+  const publicTrips = query(
+    tripsCollection(),
+    where('visibility', '==', 'public'),
+  );
+  return onSnapshot(
+    publicTrips,
+    snapshot => {
+      const trips = snapshot.docs.map(toTrip);
+      trips.sort(
+        (a, b) => (b.postedAt ?? b.createdAt) - (a.postedAt ?? a.createdAt),
+      );
+      onTrips(trips);
+    },
+    onError,
+  );
+}
+
+/** Lắng nghe thời gian thực mã các chuyến đi mà người này đã thích. */
+export function subscribeToMyLikes(
+  uid: string,
+  onIds: (ids: Set<string>) => void,
+  onError: (error: Error) => void,
+) {
+  return onSnapshot(
+    collection(db(), 'users', uid, 'likes'),
+    snapshot => onIds(new Set(snapshot.docs.map(d => d.id))),
+    onError,
+  );
+}
+
+/**
+ * Thích hoặc bỏ thích một chuyến đi công khai. Ghi nhớ trong `users/{uid}/likes`
+ * và tăng/giảm `likeCount` của chuyến đi trong cùng một lần ghi.
+ */
+export async function setTripLiked(
+  uid: string,
+  tripId: string,
+  liked: boolean,
+) {
+  const likeRef = doc(db(), 'users', uid, 'likes', tripId);
+  const batch = writeBatch(db());
+  if (liked) batch.set(likeRef, { createdAt: serverTimestamp() });
+  else batch.delete(likeRef);
+  batch.update(tripDoc(tripId), { likeCount: increment(liked ? 1 : -1) });
+  await batch.commit();
+}
+
+/**
+ * "Dùng lịch trình này": sao chép một chuyến đi (và mọi ngày của nó) thành chuyến đi riêng tư mới của người dùng.
+ * Bản sao độc lập với bản gốc; `startDate` do người gọi chọn. Trả về mã chuyến đi mới.
+ */
+export async function copyTrip(
+  owner: TripOwner,
+  sourceTripId: string,
+  startDate: string,
+) {
+  const source = await getDoc(tripDoc(sourceTripId));
+  if (!source.exists()) throw new Error('Lịch trình gốc không còn tồn tại');
+  const trip = toTrip(source);
+  const days = (await getDocs(daysCollection(sourceTripId))).docs
+    .map(toDay)
+    .sort((a, b) => a.dayNumber - b.dayNumber);
+
+  const reference = doc(tripsCollection());
+  await setDoc(
+    reference,
+    withoutUndefined({
+      title: trip.title,
+      provinceId: trip.provinceId,
+      startDate,
+      dayCount: trip.dayCount,
+      people: trip.people,
+      budgetPerPerson: trip.budgetPerPerson,
+      purposes: trip.purposes,
+      description: trip.description,
+      tips: trip.tips,
+      ownerId: owner.uid,
+      ownerName: owner.displayName,
+      visibility: 'private' as TripVisibility,
+      completed: false,
+      stopCount: trip.stopCount,
+      previewPhotos: trip.previewPhotos,
+      sourceTripId,
+      likeCount: 0,
+      saveCount: 0,
+      postedAt: null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    }),
+  );
+
+  const batch = writeBatch(db());
+  days.forEach(day =>
+    batch.set(dayDoc(reference.id, day.dayNumber), withoutUndefined(day)),
+  );
+  await batch.commit();
+  return reference.id;
+}
+
 /** Lắng nghe thời gian thực một chuyến đi; `null` nếu chuyến đi không còn tồn tại. */
 export function subscribeToTrip(
   tripId: string,
@@ -190,6 +304,8 @@ export async function createTrip(owner: TripOwner, input: TripInput) {
     visibility: 'private' as TripVisibility,
     completed: false,
     stopCount: 0,
+    previewPhotos: [],
+    sourceTripId: null,
     likeCount: 0,
     saveCount: 0,
     postedAt: null,
@@ -222,11 +338,17 @@ export async function saveDay(tripId: string, day: TripDay) {
 /** Đếm lại tổng số điểm dừng của mọi ngày và ghi vào chuyến đi (kèm giờ cập nhật). */
 async function refreshStopCount(tripId: string) {
   const snapshot = await getDocs(daysCollection(tripId));
-  const stopCount = snapshot.docs.reduce(
-    (sum, d) => sum + toDay(d).stops.length,
-    0,
-  );
-  await updateDoc(tripDoc(tripId), { stopCount, updatedAt: serverTimestamp() });
+  const days = snapshot.docs
+    .map(toDay)
+    .sort((a, b) => a.dayNumber - b.dayNumber);
+  const stops = days.flatMap(day => day.stops);
+  await updateDoc(tripDoc(tripId), {
+    stopCount: stops.length,
+    previewPhotos: withoutUndefined(
+      stops.slice(0, MAX_PREVIEW_PHOTOS).map(stop => stop.photo),
+    ),
+    updatedAt: serverTimestamp(),
+  });
 }
 
 /**

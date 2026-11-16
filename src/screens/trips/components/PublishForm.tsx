@@ -23,6 +23,11 @@ import { VisibilityOption } from './VisibilityOption';
 type PublishFormProps = {
   trip: Trip;
   days: TripDay[];
+  /**
+   * Chế độ chọn sẵn khi mở màn. Vào từ "Đăng lên cộng đồng" thì chọn sẵn "Công khai";
+   * trong luồng tạo chuyến đi thì giữ chế độ hiện tại (mặc định riêng tư).
+   */
+  defaultVisibility: TripVisibility;
   onBack: () => void;
   /** Gọi sau khi lưu xong. */
   onDone: () => void;
@@ -37,8 +42,15 @@ const textAreaStyle = {
 };
 
 /** Nội dung bước "Hoàn thành": chọn riêng tư/công khai, viết giới thiệu và kinh nghiệm rồi lưu. */
-export function PublishForm({ trip, days, onBack, onDone }: PublishFormProps) {
-  const [visibility, setVisibility] = useState<TripVisibility>(trip.visibility);
+export function PublishForm({
+  trip,
+  days,
+  defaultVisibility,
+  onBack,
+  onDone,
+}: PublishFormProps) {
+  const [visibility, setVisibility] =
+    useState<TripVisibility>(defaultVisibility);
   const [description, setDescription] = useState(trip.description);
   const [tipsText, setTipsText] = useState(trip.tips.join('\n'));
   const [isSaving, setIsSaving] = useState(false);

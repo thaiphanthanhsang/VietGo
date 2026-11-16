@@ -18,7 +18,6 @@ export { OrDivider } from './OrDivider';
 export { PlaceImage } from './PlaceImage';
 export { PlaceListRow } from './PlaceListRow';
 export { ProvincePickerModal } from './ProvincePickerModal';
-export { PlaceholderScreen } from './PlaceholderScreen';
 export { SearchBarButton } from './SearchBarButton';
 export { SearchFilterBar, SEARCH_FILTERS } from './SearchFilterBar';
 export { SearchInput } from './SearchInput';

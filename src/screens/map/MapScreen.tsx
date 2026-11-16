@@ -28,7 +28,6 @@ import type { Coordinates } from '../../types/location';
 import type { MainTabParamList } from '../../types/navigation';
 import type { PlaceDetailData } from '../../types/place';
 import type { Province } from '../../types/province';
-import { showComingSoon } from '../../utils/comingSoon';
 import { MapActionBar } from './components/MapActionBar';
 import { PinPanel } from './components/PinPanel';
 import { ProvincePanel } from './components/ProvincePanel';
@@ -309,7 +308,9 @@ export function MapScreen({ navigation, route }: Props) {
             Chọn miền để phóng to · chạm tỉnh để xem điểm du lịch
           </AppText>
           <MapActionBar
-            onCommunityPress={() => showComingSoon('Lịch trình cộng đồng')}
+            onCommunityPress={() =>
+              appNavigation.navigate('MainTabs', { screen: 'Community' })
+            }
             onRandomPress={selectRandomProvince}
             onSearchPress={() => setIsPickerOpen(true)}
           />
