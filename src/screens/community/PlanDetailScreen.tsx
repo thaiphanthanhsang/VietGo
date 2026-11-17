@@ -24,7 +24,7 @@ import {
   formatDaysLabel,
   toIsoDate,
 } from '../../utils/tripDates';
-import { Avatar } from './components/Avatar';
+import { UserAvatar } from '../../ui/UserAvatar';
 import { PlanActionBar } from './components/PlanActionBar';
 import { PlanCostTab } from './components/PlanCostTab';
 import { PlanHero } from './components/PlanHero';
@@ -179,7 +179,11 @@ export function PlanDetailScreen({ navigation, route }: Props) {
           </X>
 
           <X style={{ marginTop: S.lg, gap: S.md }}>
-            <Avatar name={trip.ownerName || 'B'} size={44} />
+            <UserAvatar
+              uid={trip.ownerId}
+              name={trip.ownerName || 'B'}
+              size={44}
+            />
             <View style={{ flex: 1 }}>
               <T bold size={F.body} color={C.navy} lines={1}>
                 {trip.ownerName}

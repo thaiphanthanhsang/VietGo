@@ -10,7 +10,7 @@ import { T } from '../../../ui/T';
 import { X } from '../../../ui/X';
 import { C, F, R, S, shadow } from '../../../ui/tokens';
 import { formatMoney } from '../../../utils/money';
-import { Avatar } from './Avatar';
+import { UserAvatar } from '../../../ui/UserAvatar';
 
 function MetaItem({ icon, text }: { icon: IconName; text: string }) {
   return (
@@ -59,7 +59,7 @@ export function PlanCard({
           </X>
           <X style={{ justifyContent: 'space-between' }}>
             <X style={{ gap: S.sm, flex: 1 }}>
-              <Avatar name={trip.ownerName || 'B'} />
+              <UserAvatar uid={trip.ownerId} name={trip.ownerName || 'B'} />
               <T size={F.small} color={C.muted} lines={1} style={{ flex: 1 }}>
                 {trip.ownerName}
               </T>

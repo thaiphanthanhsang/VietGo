@@ -9,7 +9,7 @@ import {
   updateProfile,
 } from '@react-native-firebase/auth';
 import { signOutOfGoogle } from './googleAuthService';
-import { createUserProfile } from './userService';
+import { createUserProfile, updateUserDisplayName } from './userService';
 
 /** Lắng nghe đăng nhập/đăng xuất. Trả về hàm để huỷ lắng nghe. */
 export const subscribeToAuthState = (listener: (user: User | null) => void) =>
@@ -38,6 +38,19 @@ export async function registerWithEmail(
       displayName: name.trim(),
       email: email.trim(),
     });
+  } catch {
+    // bỏ qua có chủ đích
+  }
+}
+
+/** Đổi tên hiển thị của người đang đăng nhập (Firebase Auth và hồ sơ Firestore). */
+export async function changeDisplayName(name: string) {
+  const user = getAuth().currentUser;
+  if (!user) throw new Error('Chưa đăng nhập');
+  await updateProfile(user, { displayName: name.trim() });
+  // Hồ sơ Firestore lỗi (ví dụ mất mạng) không nên làm hỏng việc đổi tên đã xong ở Auth.
+  try {
+    await updateUserDisplayName(user.uid, name.trim());
   } catch {
     // bỏ qua có chủ đích
   }

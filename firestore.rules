@@ -12,6 +12,16 @@ service cloud.firestore {
       }
     }
 
+    // Hồ sơ công khai (ảnh đại diện): mọi người đã đăng nhập đọc được, chỉ chính chủ ghi,
+    // và ảnh (chuỗi data URI) phải nhỏ để tài liệu không phình to.
+    match /profiles/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && (request.resource.data.photo == null
+            || (request.resource.data.photo is string
+                && request.resource.data.photo.size() < 300000));
+    }
+
     // Chuyến đi.
     match /trips/{tripId} {
       allow read: if request.auth != null

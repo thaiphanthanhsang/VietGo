@@ -12,7 +12,7 @@ import { X } from '../../../ui/X';
 import { C, F, R, S, shadow } from '../../../ui/tokens';
 import { formatMoney } from '../../../utils/money';
 import { formatDaysLabel } from '../../../utils/tripDates';
-import { Avatar } from './Avatar';
+import { UserAvatar } from '../../../ui/UserAvatar';
 
 const MAX_THUMBS = 4;
 
@@ -135,7 +135,11 @@ export function CommunityCard({
             {trip.title}
           </T>
           <X style={{ gap: S.sm }}>
-            <Avatar name={trip.ownerName || 'B'} size={26} />
+            <UserAvatar
+              uid={trip.ownerId}
+              name={trip.ownerName || 'B'}
+              size={26}
+            />
             <T
               bold
               size={F.small}

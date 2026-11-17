@@ -10,5 +10,7 @@ export type AuthContextValue = {
   /** Trả về `false` nếu người dùng tự đóng hộp chọn tài khoản Google. */
   signInWithGoogle: () => Promise<boolean>;
   sendPasswordReset: (email: string) => Promise<void>;
+  /** Đổi tên hiển thị; màn hình đang dùng `user.displayName` tự cập nhật. */
+  updateDisplayName: (name: string) => Promise<void>;
   signOut: () => Promise<void>;
 };

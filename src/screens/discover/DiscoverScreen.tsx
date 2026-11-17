@@ -10,7 +10,6 @@ import {
 } from '../../components';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 import { colors, fontSize, spacing } from '../../theme';
-import { showComingSoon } from '../../utils/comingSoon';
 import { DiscoverHeader } from './components/DiscoverHeader';
 import { NearbySection } from './components/NearbySection';
 import { WeekendSection } from './components/WeekendSection';
@@ -28,7 +27,7 @@ export function DiscoverScreen() {
         showsVerticalScrollIndicator={false}
       >
         <DiscoverHeader
-          onNotificationsPress={() => showComingSoon('Thông báo')}
+          onNotificationsPress={() => navigation.navigate('Notifications')}
         />
 
         <SearchBarButton

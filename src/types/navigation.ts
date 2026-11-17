@@ -57,4 +57,13 @@ export type AppStackParamList = {
     | undefined;
   ProvinceDetail: { provinceId: string };
   PlaceDetail: { place: PlaceDetailData };
+  /** Đổi tên hiển thị. */
+  EditProfile: undefined;
+  /** Hoạt động trên các lịch trình bạn đã đăng (lượt thích...). */
+  Notifications: undefined;
+  Settings: undefined;
+  /** Câu hỏi thường gặp và giới thiệu ứng dụng, nguồn dữ liệu. */
+  Help: undefined;
+  /** Số liệu tổng hợp của cộng đồng, cập nhật thời gian thực. */
+  CommunityStats: undefined;
 };
