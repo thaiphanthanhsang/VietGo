@@ -5,7 +5,8 @@ import { PlaceImage } from '../../../components';
 import { provincePhoto } from '../../../data/provincePhotos';
 import { useNearbyHits } from '../../../hooks/useNearbyHits';
 import { useProvinceAttractions } from '../../../hooks/useProvinceAttractions';
-import { usePublicTrips } from '../../../hooks/usePublicTrips';
+import { usePagedPublicTrips } from '../../../hooks/usePagedPublicTrips';
+import { useProvinceTripCount } from '../../../hooks/useProvinceTripCount';
 import type { PlaceDetailData } from '../../../types/place';
 import type { Province } from '../../../types/province';
 import type { Trip } from '../../../types/trip';
@@ -66,7 +67,12 @@ export function ProvinceContent({
   // Quán ăn và quán cà phê chỉ tải khi mở tab cần đến chúng.
   const needsPool = tab === 'Ăn gì' || tab === 'Cà phê';
   const pool = useNearbyHits(needsPool ? center : null);
-  const plans = usePublicTrips(province.id);
+  // Lịch trình của tỉnh tải từng trang (mới đăng trước) thay vì tải hết một lúc.
+  const { state: plans, loadMore: loadMorePlans } = usePagedPublicTrips(
+    province.id,
+    'Mới nhất',
+  );
+  const planTotal = useProvinceTripCount(province.id);
 
   const photo = provincePhoto(province.name);
   const places: ProvincePlace[] =
@@ -187,7 +193,7 @@ export function ProvinceContent({
         />
         <ProvinceStat
           icon="calendar-outline"
-          value={planList.length}
+          value={planTotal ?? planList.length}
           label="lịch trình"
         />
       </X>
@@ -215,8 +221,19 @@ export function ProvinceContent({
     if (tab === 'Lịch trình') {
       return (
         <>
-          <Sect title={`Lịch trình từ cộng đồng (${planList.length})`} />
+          <Sect
+            title={`Lịch trình từ cộng đồng (${planTotal ?? planList.length})`}
+          />
           {renderPlanList(planList)}
+          {plans.status === 'ready' && plans.hasMore ? (
+            <Btn
+              label={plans.isLoadingMore ? 'Đang tải...' : 'Tải thêm lịch trình'}
+              outline
+              disabled={plans.isLoadingMore}
+              onPress={loadMorePlans}
+              style={{ marginTop: S.sm }}
+            />
+          ) : null}
         </>
       );
     }

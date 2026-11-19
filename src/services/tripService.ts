@@ -7,18 +7,27 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  count as aggregateCount,
+  getAggregateFromServer,
+  getCountFromServer,
   getDocs,
   getFirestore,
   increment,
+  limit,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
   setDoc,
+  startAfter,
+  sum,
   updateDoc,
   where,
   writeBatch,
 } from '@react-native-firebase/firestore';
+import type { QueryConstraint } from '@react-native-firebase/firestore';
+import type { TripCursor } from './publicTripsCache';
+import { clearPublicTripsCache } from './publicTripsCache';
 import type {
   Trip,
   TripDay,
@@ -126,55 +135,137 @@ export function subscribeToMyTrips(
 }
 
 /**
- * Lắng nghe thời gian thực các chuyến đi công khai của một tỉnh, mới đăng trước.
- * Chỉ dùng điều kiện bằng nhau nên không cần tạo chỉ mục; sắp xếp ngay trên máy.
+ * Lắng nghe thời gian thực `count` chuyến đi công khai đứng đầu theo một trường (giảm dần),
+ * ví dụ nhiều lượt thích nhất hoặc mới đăng nhất. Chỉ đọc `count` tài liệu nên rất nhẹ.
  */
-export function subscribeToPublicTrips(
-  provinceId: string,
+export function subscribeToTopPublicTrips(
+  sortField: string,
+  count: number,
   onTrips: (trips: Trip[]) => void,
   onError: (error: Error) => void,
 ) {
-  const publicTrips = query(
+  const topTrips = query(
     tripsCollection(),
-    where('provinceId', '==', provinceId),
     where('visibility', '==', 'public'),
+    orderBy(sortField, 'desc'),
+    limit(count),
   );
   return onSnapshot(
-    publicTrips,
-    snapshot => {
-      const trips = snapshot.docs.map(toTrip);
-      trips.sort(
-        (a, b) => (b.postedAt ?? b.createdAt) - (a.postedAt ?? a.createdAt),
-      );
-      onTrips(trips);
-    },
+    topTrips,
+    snapshot => onTrips(snapshot.docs.map(toTrip)),
     onError,
   );
 }
 
+type PublicTripsPageRequest = {
+  /** `null` là mọi tỉnh. */
+  provinceId: string | null;
+  /** Trường và chiều sắp xếp, thực hiện ngay trên Firestore. */
+  sortField: string;
+  sortDirection: 'asc' | 'desc';
+  pageSize: number;
+  /** Con trỏ của trang trước; bỏ trống để lấy trang đầu. */
+  after?: TripCursor | null;
+};
+
+export type PublicTripsPage = {
+  trips: Trip[];
+  cursor: TripCursor | null;
+  hasMore: boolean;
+};
+
 /**
- * Lắng nghe thời gian thực mọi chuyến đi công khai (trang Cộng đồng).
- * Sắp xếp ngay trên máy. Dữ liệu cỡ đồ án nên chưa phân trang; sẽ giới hạn khi làm tải dần.
+ * Tải MỘT trang chuyến đi công khai (phân trang bằng con trỏ `startAfter`, chỉ đọc `pageSize`
+ * tài liệu mỗi lần). Lọc theo tỉnh và sắp xếp thực hiện trên Firestore nên cần chỉ mục kết hợp
+ * (xem README); lần đầu thiếu chỉ mục, Firestore báo lỗi kèm đường dẫn để tạo.
  */
-export function subscribeToAllPublicTrips(
-  onTrips: (trips: Trip[]) => void,
-  onError: (error: Error) => void,
-) {
+export async function fetchPublicTripsPage({
+  provinceId,
+  sortField,
+  sortDirection,
+  pageSize,
+  after,
+}: PublicTripsPageRequest): Promise<PublicTripsPage> {
+  const constraints: QueryConstraint[] = [where('visibility', '==', 'public')];
+  if (provinceId) constraints.push(where('provinceId', '==', provinceId));
+  constraints.push(orderBy(sortField, sortDirection));
+  if (after) constraints.push(startAfter(after as never));
+  constraints.push(limit(pageSize));
+
+  const snapshot = await getDocs(query(tripsCollection(), ...constraints));
+  return {
+    trips: snapshot.docs.map(toTrip),
+    cursor: snapshot.docs[snapshot.docs.length - 1] ?? null,
+    hasMore: snapshot.docs.length === pageSize,
+  };
+}
+
+/**
+ * Đếm số chuyến đi công khai của từng tỉnh bằng phép đếm gộp của Firestore (không tải dữ liệu
+ * về máy, mỗi tỉnh chỉ tính một lượt đọc). Chỉ dùng điều kiện bằng nhau nên không cần chỉ mục kết hợp.
+ */
+export async function countPublicTripsByProvince(provinceIds: string[]) {
+  const entries = await Promise.all(
+    provinceIds.map(async provinceId => {
+      const snapshot = await getCountFromServer(
+        query(
+          tripsCollection(),
+          where('visibility', '==', 'public'),
+          where('provinceId', '==', provinceId),
+        ),
+      );
+      return [provinceId, snapshot.data().count] as const;
+    }),
+  );
+  return Object.fromEntries(entries) as Record<string, number>;
+}
+
+/** Số chuyến đi công khai của một tỉnh (phép đếm gộp, không tải dữ liệu về). */
+export async function countPublicTrips(provinceId: string) {
+  const snapshot = await getCountFromServer(
+    query(
+      tripsCollection(),
+      where('visibility', '==', 'public'),
+      where('provinceId', '==', provinceId),
+    ),
+  );
+  return snapshot.data().count;
+}
+
+export type CommunityTotals = {
+  planCount: number;
+  likeCount: number;
+  likedPlanCount: number;
+};
+
+/**
+ * Tổng hợp toàn cộng đồng bằng phép đếm/cộng gộp của Firestore: tổng số lịch trình công khai,
+ * tổng lượt thích và số lịch trình đã có người thích. Không tải chuyến đi nào về máy.
+ */
+export async function fetchCommunityTotals(): Promise<CommunityTotals> {
   const publicTrips = query(
     tripsCollection(),
     where('visibility', '==', 'public'),
   );
-  return onSnapshot(
-    publicTrips,
-    snapshot => {
-      const trips = snapshot.docs.map(toTrip);
-      trips.sort(
-        (a, b) => (b.postedAt ?? b.createdAt) - (a.postedAt ?? a.createdAt),
-      );
-      onTrips(trips);
-    },
-    onError,
-  );
+  const [totals, liked] = await Promise.all([
+    getAggregateFromServer(publicTrips, {
+      planCount: aggregateCount(),
+      likeCount: sum('likeCount'),
+    }),
+    getCountFromServer(
+      query(
+        tripsCollection(),
+        where('visibility', '==', 'public'),
+        where('likeCount', '>', 0),
+      ),
+    ),
+  ]);
+  const data = totals.data();
+  return {
+    planCount: data.planCount,
+    likeCount: data.likeCount,
+    likedPlanCount: liked.data().count,
+  };
 }
 
 /** Lắng nghe thời gian thực mã các chuyến đi mà người này đã thích. */
@@ -327,6 +418,7 @@ export async function updateTrip(tripId: string, changes: Partial<TripInput>) {
     ...withoutUndefined(changes),
     updatedAt: serverTimestamp(),
   });
+  clearPublicTripsCache();
 }
 
 /** Lưu lịch trình của một ngày (thay toàn bộ chủ đề và danh sách điểm dừng của ngày đó). */
@@ -349,6 +441,7 @@ async function refreshStopCount(tripId: string) {
     ),
     updatedAt: serverTimestamp(),
   });
+  clearPublicTripsCache();
 }
 
 /**
@@ -386,6 +479,7 @@ export async function setTripVisibility(
     postedAt: visibility === 'public' ? serverTimestamp() : null,
     updatedAt: serverTimestamp(),
   });
+  clearPublicTripsCache();
 }
 
 export async function setTripCompleted(tripId: string, completed: boolean) {
@@ -405,4 +499,5 @@ export async function deleteTrip(tripId: string) {
   days.docs.forEach(day => batch.delete(day.ref));
   await batch.commit();
   await deleteDoc(tripDoc(tripId));
+  clearPublicTripsCache();
 }

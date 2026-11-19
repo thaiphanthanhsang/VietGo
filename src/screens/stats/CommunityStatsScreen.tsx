@@ -1,9 +1,8 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { getProvinceById } from '../../data/provinces';
-import { useAllPublicTrips } from '../../hooks/useAllPublicTrips';
+import { useCommunityStats } from '../../hooks/useCommunityStats';
 import type { AppStackParamList } from '../../types/navigation';
 import { Empty } from '../../ui/Empty';
 import { ScreenHeader } from '../../ui/ScreenHeader';
@@ -11,51 +10,20 @@ import { Sect } from '../../ui/Sect';
 import { T } from '../../ui/T';
 import { X } from '../../ui/X';
 import { C, F, S } from '../../ui/tokens';
-import { ProvinceBar, ProvinceBars } from './components/ProvinceBars';
+import { ProvinceBars } from './components/ProvinceBars';
 import { StatTile } from './components/StatTile';
 import { TripRankRow } from './components/TripRankRow';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'CommunityStats'>;
 
-const TOP_PROVINCES = 5;
-const TOP_TRIPS = 3;
-
 /**
- * Thống kê cộng đồng: số liệu tổng hợp từ mọi lịch trình công khai, cập nhật trực tiếp
- * khi có người đăng hoặc thích. Chỉ dùng dữ liệu vốn đã công khai nên mọi người đều xem được.
+ * Thống kê cộng đồng: số liệu tổng hợp từ mọi lịch trình công khai. Các con số lấy bằng phép
+ * đếm/cộng gộp của Firestore (không tải chuyến đi về máy); hai bảng xếp hạng nghe thời gian thực
+ * và mỗi khi có thay đổi thì số liệu tổng hợp được đếm lại. Chỉ dùng dữ liệu vốn đã công khai.
  */
 export function CommunityStatsScreen({ navigation }: Props) {
-  const state = useAllPublicTrips();
-  const trips = state.status === 'ready' ? state.trips : [];
-
-  const stats = useMemo(() => {
-    const byProvince: Record<string, number> = {};
-    trips.forEach(trip => {
-      byProvince[trip.provinceId] = (byProvince[trip.provinceId] ?? 0) + 1;
-    });
-    const bars: ProvinceBar[] = Object.keys(byProvince)
-      .map(id => ({
-        id,
-        name: getProvinceById(id)?.name ?? id,
-        count: byProvince[id],
-      }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, TOP_PROVINCES);
-
-    return {
-      planCount: trips.length,
-      likeCount: trips.reduce((sum, trip) => sum + trip.likeCount, 0),
-      provinceCount: Object.keys(byProvince).length,
-      authorCount: new Set(trips.map(trip => trip.ownerId)).size,
-      bars,
-      topLiked: [...trips]
-        .filter(trip => trip.likeCount > 0)
-        .sort((a, b) => b.likeCount - a.likeCount)
-        .slice(0, TOP_TRIPS),
-      // `trips` đã sắp mới đăng trước.
-      recent: trips.slice(0, TOP_TRIPS),
-    };
-  }, [trips]);
+  const state = useCommunityStats();
+  const stats = state.status === 'ready' ? state.stats : null;
 
   const openPlan = (tripId: string) =>
     navigation.navigate('MainTabs', {
@@ -70,7 +38,7 @@ export function CommunityStatsScreen({ navigation }: Props) {
     if (state.status === 'error') {
       return <Empty title="Không tải được số liệu" detail={state.message} />;
     }
-    if (!stats.planCount) {
+    if (!stats || !stats.planCount) {
       return (
         <Empty
           title="Chưa có dữ liệu"
@@ -100,7 +68,11 @@ export function CommunityStatsScreen({ navigation }: Props) {
             value={stats.provinceCount}
             label="Tỉnh có lịch trình"
           />
-          <StatTile icon="people" value={stats.authorCount} label="Tác giả" />
+          <StatTile
+            icon="heart-circle"
+            value={stats.likedPlanCount}
+            label="Lịch trình được thích"
+          />
         </View>
 
         <Sect title="Tỉnh có nhiều lịch trình nhất" />

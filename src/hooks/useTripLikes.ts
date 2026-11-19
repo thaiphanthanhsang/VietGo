@@ -24,12 +24,15 @@ export function useTripLikes() {
   );
 
   const toggleLike = useCallback(
+    /** Thích hoặc bỏ thích. Trả về `true` nếu ghi thành công. */
     async (tripId: string) => {
-      if (!uid) return;
+      if (!uid) return false;
       try {
         await setTripLiked(uid, tripId, !likedIds.has(tripId));
+        return true;
       } catch (error) {
         Alert.alert('Không thực hiện được', getFirestoreErrorMessage(error));
+        return false;
       }
     },
     [uid, likedIds],

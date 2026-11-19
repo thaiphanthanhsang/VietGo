@@ -1,10 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Keyboard,
+  Pressable,
+  RefreshControl,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { getProvinceById } from '../../data/provinces';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
-import { useAllPublicTrips } from '../../hooks/useAllPublicTrips';
+import { usePagedPublicTrips } from '../../hooks/usePagedPublicTrips';
+import { useProvinceCounts } from '../../hooks/useProvinceCounts';
 import { useTripLikes } from '../../hooks/useTripLikes';
 import type { CommunityStackParamList } from '../../types/navigation';
 import { Chip } from '../../ui/Chip';
@@ -13,13 +21,12 @@ import { Empty } from '../../ui/Empty';
 import { Ic } from '../../ui/Ic';
 import { T } from '../../ui/T';
 import { X } from '../../ui/X';
-import { C, F, S } from '../../ui/tokens';
+import { C, F, HIT, S } from '../../ui/tokens';
 import {
   BUDGET_FILTERS,
   CommunitySort,
   DAY_FILTERS,
   SORTS,
-  sortTrips,
   topTripId,
 } from '../../utils/communityFilters';
 import { createNameMatcher } from '../../utils/text';
@@ -36,7 +43,6 @@ type Props = NativeStackScreenProps<CommunityStackParamList, 'CommunityList'>;
 /** Tab "Cộng đồng": lịch trình người khác đăng theo tỉnh, có sắp xếp, tìm kiếm và bộ lọc. */
 export function CommunityScreen({ navigation, route }: Props) {
   const appNavigation = useAppNavigation();
-  const state = useAllPublicTrips();
   const { isLiked, toggleLike } = useTripLikes();
 
   // `null` nghĩa là "Tất cả tỉnh" (mặc định): hiện lịch trình của mọi tỉnh.
@@ -51,6 +57,12 @@ export function CommunityScreen({ navigation, route }: Props) {
   const [dayFilter, setDayFilter] = useState(0);
   const [budgetFilter, setBudgetFilter] = useState(0);
   const [screenHeight, setScreenHeight] = useState(0);
+  const provinceCounts = useProvinceCounts(isProvinceOpen);
+  // Tỉnh và kiểu sắp xếp được Firestore lọc/sắp xếp theo từng trang; tìm kiếm và lọc ngày/ngân sách chạy trên các trang đã tải.
+  const { state, loadMore, refresh, patchLikeCount } = usePagedPublicTrips(
+    chosenId,
+    sort,
+  );
 
   // Mở từ trang tỉnh/bản đồ khi tab đã sẵn: đổi sang tỉnh được yêu cầu.
   const requestedId = route.params?.provinceId;
@@ -58,34 +70,20 @@ export function CommunityScreen({ navigation, route }: Props) {
     if (requestedId) setChosenId(requestedId);
   }, [requestedId]);
 
-  const allTrips = state.status === 'ready' ? state.trips : [];
-  const counts = useMemo(() => {
-    const result: Record<string, number> = {};
-    allTrips.forEach(trip => {
-      result[trip.provinceId] = (result[trip.provinceId] ?? 0) + 1;
-    });
-    return result;
-  }, [allTrips]);
-
+  const inScope = state.status === 'ready' ? state.trips : [];
   const province = chosenId ? getProvinceById(chosenId) : undefined;
-  const inScope = chosenId
-    ? allTrips.filter(trip => trip.provinceId === chosenId)
-    : allTrips;
   const matches = createNameMatcher(query);
   const budget = BUDGET_FILTERS[budgetFilter];
-  const items = sortTrips(
-    inScope
-      .filter(
-        trip => !query.trim() || matches(trip.title) || matches(trip.ownerName),
-      )
-      .filter(
-        trip =>
-          DAY_FILTERS[dayFilter].ok(trip.dayCount) &&
-          trip.budgetPerPerson >= budget.min &&
-          trip.budgetPerPerson < budget.max,
-      ),
-    sort,
-  );
+  const items = inScope
+    .filter(
+      trip => !query.trim() || matches(trip.title) || matches(trip.ownerName),
+    )
+    .filter(
+      trip =>
+        DAY_FILTERS[dayFilter].ok(trip.dayCount) &&
+        trip.budgetPerPerson >= budget.min &&
+        trip.budgetPerPerson < budget.max,
+    );
   const topId = topTripId(inScope);
   const isFiltered = dayFilter > 0 || budgetFilter > 0;
 
@@ -109,25 +107,24 @@ export function CommunityScreen({ navigation, route }: Props) {
       },
     });
 
-  const renderBody = () => {
+  const toggleTripLike = async (tripId: string) => {
+    const wasLiked = isLiked(tripId);
+    if (await toggleLike(tripId)) patchLikeCount(tripId, wasLiked ? -1 : 1);
+  };
+
+  const renderEmpty = () => {
     if (state.status === 'loading') {
       return <T color={C.muted}>Đang tải lịch trình...</T>;
     }
     if (state.status === 'error') {
-      return <Empty title="Không tải được lịch trình" detail={state.message} />;
-    }
-    if (items.length) {
-      return items.map(trip => (
-        <CommunityCard
-          key={trip.id}
-          trip={trip}
-          isTop={trip.id === topId}
-          showProvince={!chosenId}
-          liked={isLiked(trip.id)}
-          onPress={() => navigation.navigate('PlanDetail', { tripId: trip.id })}
-          onToggleLike={() => toggleLike(trip.id)}
+      return (
+        <Empty
+          title="Không tải được lịch trình"
+          detail={state.message}
+          cta="Thử lại"
+          onPress={refresh}
         />
-      ));
+      );
     }
     if (inScope.length) {
       return (
@@ -203,22 +200,70 @@ export function CommunityScreen({ navigation, route }: Props) {
             />
           </Pressable>
         </X>
-        <ScrollView
+        <FlatList
+          data={items}
+          keyExtractor={trip => trip.id}
+          renderItem={({ item: trip }) => (
+            <CommunityCard
+              trip={trip}
+              isTop={trip.id === topId}
+              showProvince={!chosenId}
+              liked={isLiked(trip.id)}
+              onPress={() =>
+                navigation.navigate('PlanDetail', { tripId: trip.id })
+              }
+              onToggleLike={() => toggleTripLike(trip.id)}
+            />
+          )}
+          ListEmptyComponent={renderEmpty}
+          ListFooterComponent={
+            <View>
+              {state.status === 'ready' && state.hasMore ? (
+                state.isLoadingMore ? (
+                  <ActivityIndicator
+                    color={C.primary}
+                    style={{ marginVertical: S.md }}
+                  />
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={loadMore}
+                    style={{ minHeight: HIT, justifyContent: 'center' }}
+                  >
+                    <T bold color={C.primary} style={{ textAlign: 'center' }}>
+                      Tải thêm lịch trình
+                    </T>
+                  </Pressable>
+                )
+              ) : null}
+              <T
+                size={F.caption}
+                color={C.muted}
+                style={{ textAlign: 'center' }}
+              >
+                Lịch trình do người dùng VietGo chia sẻ. VietGo không hiển thị
+                đánh giá giả.
+              </T>
+            </View>
+          }
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.4}
+          refreshControl={
+            <RefreshControl
+              refreshing={state.status === 'ready' && state.isRefreshing}
+              onRefresh={refresh}
+              colors={[C.primary]}
+            />
+          }
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: S.gutter, paddingBottom: S.xl }}
           showsVerticalScrollIndicator={false}
-        >
-          {renderBody()}
-          <T size={F.caption} color={C.muted} style={{ textAlign: 'center' }}>
-            Lịch trình do người dùng VietGo chia sẻ. VietGo không hiển thị đánh
-            giá giả.
-          </T>
-        </ScrollView>
+        />
 
         <CommunityProvinceSheet
           visible={isProvinceOpen}
           height={Math.round(screenHeight * 0.7)}
-          counts={counts}
+          counts={provinceCounts}
           selectedId={chosenId}
           onClose={() => setIsProvinceOpen(false)}
           onSelect={selected => {

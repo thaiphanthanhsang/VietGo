@@ -16,7 +16,7 @@ export const ALL_PROVINCES_LABEL = 'Tất cả tỉnh';
 type CommunityProvinceSheetProps = {
   visible: boolean;
   height: number;
-  /** Số lịch trình công khai của từng tỉnh (mã tỉnh → số lượng). */
+  /** Số lịch trình công khai của từng tỉnh (mã tỉnh → số lượng); rỗng khi đang đếm. */
   counts: Record<string, number>;
   /** Tỉnh đang chọn; `null` là "Tất cả tỉnh". */
   selectedId: string | null;

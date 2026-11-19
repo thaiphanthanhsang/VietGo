@@ -1,12 +1,16 @@
 import type { Trip } from '../types/trip';
 
-export const SORTS = [
-  'Phổ biến',
-  'Mới nhất',
-  'Ngân sách',
-  'Thời gian',
-] as const;
+export const SORTS = ['Phổ biến', 'Mới nhất'] as const;
 export type CommunitySort = (typeof SORTS)[number];
+
+/** Cách mỗi kiểu sắp xếp được Firestore thực hiện: trường để sắp xếp và chiều. */
+export const SORT_QUERY: Record<
+  CommunitySort,
+  { field: string; direction: 'asc' | 'desc' }
+> = {
+  'Phổ biến': { field: 'likeCount', direction: 'desc' },
+  'Mới nhất': { field: 'postedAt', direction: 'desc' },
+};
 
 export const DAY_FILTERS = [
   { label: 'Tất cả', ok: (_days: number) => true },
@@ -25,23 +29,6 @@ export const BUDGET_FILTERS = [
 
 /** Từ ngần này lượt thích trở lên, lịch trình được thích nhiều nhất của tỉnh mới có nhãn "Top yêu thích". */
 const TOP_LIKE_COUNT = 10;
-
-/** Sắp xếp lịch trình theo tiêu chí đã chọn (không đổi mảng gốc). */
-export function sortTrips(trips: Trip[], sort: CommunitySort): Trip[] {
-  const list = [...trips];
-  switch (sort) {
-    case 'Phổ biến':
-      return list.sort((a, b) => b.likeCount - a.likeCount);
-    case 'Mới nhất':
-      return list.sort(
-        (a, b) => (b.postedAt ?? b.createdAt) - (a.postedAt ?? a.createdAt),
-      );
-    case 'Ngân sách':
-      return list.sort((a, b) => a.budgetPerPerson - b.budgetPerPerson);
-    default:
-      return list.sort((a, b) => a.dayCount - b.dayCount);
-  }
-}
 
 /** Mã lịch trình được thích nhiều nhất trong danh sách, nếu đủ lượt thích để gọi là "Top yêu thích". */
 export function topTripId(trips: Trip[]): string | undefined {
