@@ -120,13 +120,13 @@ export function PlaceDetailScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.cream },
+  screen: { flex: 1, backgroundColor: colors.background },
   // Phần nội dung bo góc trên, đè nhẹ lên ảnh.
   sheet: {
     marginTop: -spacing.xl,
     padding: spacing.gutter,
     paddingBottom: spacing.xl * 2,
-    backgroundColor: colors.cream,
+    backgroundColor: colors.background,
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
   },

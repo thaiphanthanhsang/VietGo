@@ -19,6 +19,7 @@ import { Empty } from '../../ui/Empty';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Searchbar } from '../../ui/Searchbar';
 import { T } from '../../ui/T';
+import { useTabBarSpace } from '../../navigation/tabBarLayout';
 import { C, F, S } from '../../ui/tokens';
 import {
   AddPlaceFilter,
@@ -43,6 +44,7 @@ const SAME_PLACE_DISTANCE_M = 150;
 export function AddPlaceScreen({ navigation, route }: Props) {
   const { tripId, dayNumber } = route.params;
   const state = useTripDetail(tripId);
+  const tabBarSpace = useTabBarSpace();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<AddPlaceFilter>('all');
 
@@ -238,7 +240,7 @@ export function AddPlaceScreen({ navigation, route }: Props) {
         keyboardDismissMode="on-drag"
         contentContainerStyle={{
           paddingHorizontal: S.gutter,
-          paddingBottom: S.xl,
+          paddingBottom: tabBarSpace + S.lg,
         }}
       >
         {state.status === 'ready' ? (

@@ -9,7 +9,7 @@ export const colors = {
   muted: '#8498A0',
   subtle: '#A9B7BB',
   cream: '#FFFCF7',
-  background: '#FAFBF8',
+  background: '#F8FAFC',
   white: '#FFFFFF',
   line: '#E8EFED',
   aqua: '#DEF4F2',

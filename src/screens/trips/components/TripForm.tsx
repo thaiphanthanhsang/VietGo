@@ -19,6 +19,7 @@ import {
   parseIsoDate,
   toIsoDate,
 } from '../../../utils/tripDates';
+import { useTabBarSpace } from '../../../navigation/tabBarLayout';
 import { PeopleStepper } from './PeopleStepper';
 import { PurposeChips } from './PurposeChips';
 import { SelectBox } from './SelectBox';
@@ -91,6 +92,7 @@ export function TripForm({
   const [errors, setErrors] = useState<FormErrors>({});
 
   const province = provinceId ? getProvinceById(provinceId) : undefined;
+  const tabBarSpace = useTabBarSpace();
 
   const togglePurpose = (key: string) =>
     setPurposes(current =>
@@ -127,7 +129,7 @@ export function TripForm({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: S.gutter,
-          paddingBottom: S.xl,
+          paddingBottom: tabBarSpace + S.lg,
         }}
       >
         {showSteps ? <Steps current={1} /> : null}

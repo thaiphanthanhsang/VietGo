@@ -9,6 +9,7 @@ import {
   SectionHeader,
 } from '../../components';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
+import { useTabBarSpace } from '../../navigation/tabBarLayout';
 import { colors, fontSize, spacing } from '../../theme';
 import { DiscoverHeader } from './components/DiscoverHeader';
 import { NearbySection } from './components/NearbySection';
@@ -18,12 +19,16 @@ import { WeekendSection } from './components/WeekendSection';
 // tạm báo "sắp có" thay vì để nút không phản hồi.
 export function DiscoverScreen() {
   const navigation = useAppNavigation();
+  const tabBarSpace = useTabBarSpace();
   const openMap = () => navigation.navigate('MainTabs', { screen: 'Map' });
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: tabBarSpace + spacing.lg },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <DiscoverHeader
@@ -95,7 +100,7 @@ export function DiscoverScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.cream },
+  safeArea: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.gutter, paddingBottom: spacing.xl * 2 },
   nearbyLink: {
     flexDirection: 'row',

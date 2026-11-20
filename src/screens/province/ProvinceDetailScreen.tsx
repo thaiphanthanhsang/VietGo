@@ -19,7 +19,7 @@ export function ProvinceDetailScreen({ navigation, route }: Props) {
           flex: 1,
           justifyContent: 'center',
           padding: S.gutter,
-          backgroundColor: C.cream,
+          backgroundColor: C.bg,
         }}
       >
         <Empty title="Không tìm thấy tỉnh thành" />

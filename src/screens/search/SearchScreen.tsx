@@ -100,7 +100,7 @@ export function SearchScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.cream },
+  safeArea: { flex: 1, backgroundColor: colors.background },
   header: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   filters: { marginTop: spacing.md },

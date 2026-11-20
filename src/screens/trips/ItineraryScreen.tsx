@@ -15,6 +15,7 @@ import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Steps } from '../../ui/Steps';
 import { T } from '../../ui/T';
 import { X } from '../../ui/X';
+import { useTabBarSpace } from '../../navigation/tabBarLayout';
 import { C, F, S } from '../../ui/tokens';
 import { formatDistance } from '../../utils/distance';
 import { getFirestoreErrorMessage } from '../../utils/firestoreErrors';
@@ -43,6 +44,7 @@ export function ItineraryScreen({ navigation, route }: Props) {
   const { tripId } = route.params;
   const isFlow = !!route.params.flow;
   const state = useTripDetail(tripId);
+  const tabBarSpace = useTabBarSpace();
   const [selectedDay, setSelectedDay] = useState(1);
   const [editingStop, setEditingStop] = useState<TripStop | null>(null);
   const [menuTrip, setMenuTrip] = useState<Trip | null>(null);
@@ -137,7 +139,7 @@ export function ItineraryScreen({ navigation, route }: Props) {
           contentContainerStyle={{
             paddingHorizontal: S.gutter,
             paddingTop: S.md,
-            paddingBottom: S.xl,
+            paddingBottom: tabBarSpace + S.lg,
           }}
         >
           {day ? (

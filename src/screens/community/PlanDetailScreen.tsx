@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, Share, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { IconName } from '../../components';
 import { getBudgetLabel } from '../../constants/trip';
@@ -18,6 +18,7 @@ import { X } from '../../ui/X';
 import { C, F, R, S } from '../../ui/tokens';
 import { getFirestoreErrorMessage } from '../../utils/firestoreErrors';
 import { formatMoney } from '../../utils/money';
+import { shareTrip } from '../../utils/shareTrip';
 import {
   addDays,
   formatDMY,
@@ -93,12 +94,7 @@ export function PlanDetailScreen({ navigation, route }: Props) {
       params: { screen: 'Itinerary', initial: false, params: { tripId: id } },
     });
 
-  const share = () =>
-    Share.share({
-      message: `${trip.title} – lịch trình ${formatDaysLabel(
-        trip.dayCount,
-      )} ở ${province?.name ?? ''} trên VietGo`,
-    }).catch(() => Alert.alert('Không mở được chia sẻ'));
+  const share = () => shareTrip(trip);
 
   const useThisPlan = async () => {
     if (!user) return;
@@ -144,7 +140,7 @@ export function PlanDetailScreen({ navigation, route }: Props) {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.cream }}>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: S.xl }}
         showsVerticalScrollIndicator={false}
@@ -158,7 +154,7 @@ export function PlanDetailScreen({ navigation, route }: Props) {
         <View
           style={{
             marginTop: -S.xl,
-            backgroundColor: C.cream,
+            backgroundColor: C.bg,
             borderTopLeftRadius: R.sheet,
             borderTopRightRadius: R.sheet,
             paddingHorizontal: S.gutter,

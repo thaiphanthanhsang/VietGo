@@ -31,7 +31,7 @@ export function FormScreen({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.cream },
+  safeArea: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { flexGrow: 1, padding: spacing.gutter, paddingTop: spacing.xl },
 });

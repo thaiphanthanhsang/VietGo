@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 import { useAuth } from '../../hooks/useAuth';
 import { useMyTrips } from '../../hooks/useMyTrips';
+import { useTabBarSpace } from '../../navigation/tabBarLayout';
 import { UserAvatar } from '../../ui/UserAvatar';
 import { Btn } from '../../ui/Btn';
 import { Circle } from '../../ui/Circle';
@@ -18,6 +19,7 @@ export function ProfileScreen() {
   const { user, signOut } = useAuth();
   const navigation = useAppNavigation();
   const state = useMyTrips();
+  const tabBarSpace = useTabBarSpace();
 
   const trips = state.status === 'ready' ? state.trips : [];
   const publicTrips = trips.filter(trip => trip.visibility === 'public');
@@ -34,7 +36,10 @@ export function ProfileScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: S.gutter, paddingBottom: S.xl }}
+        contentContainerStyle={{
+          padding: S.gutter,
+          paddingBottom: tabBarSpace + S.lg,
+        }}
       >
         <X style={{ justifyContent: 'space-between' }}>
           <Circle

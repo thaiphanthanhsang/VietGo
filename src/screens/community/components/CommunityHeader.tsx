@@ -4,24 +4,33 @@ import { Ic } from '../../../ui/Ic';
 import { T } from '../../../ui/T';
 import { X } from '../../../ui/X';
 import { C, F, HIT, R, S } from '../../../ui/tokens';
+import { SquareButton } from './SquareButton';
 
 type CommunityHeaderProps = {
   provinceName: string;
   isSearching: boolean;
   query: string;
+  /** Có bộ lọc ngày/ngân sách đang bật: nút lọc đổi sang teal đặc. */
+  isFiltered: boolean;
   onChangeQuery: (text: string) => void;
   onOpenProvince: () => void;
+  onOpenFilter: () => void;
   onStartSearch: () => void;
   onCloseSearch: () => void;
 };
 
-/** Đầu trang Cộng đồng: chọn tỉnh và nút tìm kiếm; bấm tìm kiếm thì đổi thành ô nhập. */
+/**
+ * Đầu trang Cộng đồng: dòng chọn tỉnh nhỏ phía trên, tiêu đề lớn, nút tìm kiếm và bộ lọc bên phải.
+ * Bấm tìm kiếm thì cả hàng đổi thành ô nhập.
+ */
 export function CommunityHeader({
   provinceName,
   isSearching,
   query,
+  isFiltered,
   onChangeQuery,
   onOpenProvince,
+  onOpenFilter,
   onStartSearch,
   onCloseSearch,
 }: CommunityHeaderProps) {
@@ -70,40 +79,52 @@ export function CommunityHeader({
         </View>
       ) : (
         <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Đổi tỉnh, đang chọn ${provinceName}`}
-            onPress={onOpenProvince}
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: S.sm,
-            }}
-          >
-            <Ic name="location" size={26} color={C.primary} />
-            <View style={{ flex: 1 }}>
-              <T bold size={F.h3} color={C.navy} lines={1}>
-                Lịch trình cộng đồng
+          <View style={{ flex: 1 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Đổi tỉnh, đang chọn ${provinceName}`}
+              onPress={onOpenProvince}
+              hitSlop={8}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                alignSelf: 'flex-start',
+                gap: 6,
+              }}
+            >
+              <View
+                style={{
+                  width: 20,
+                  height: 20,
+                  borderRadius: 10,
+                  backgroundColor: C.primarySoft,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ic name="location" size={12} color={C.primary} />
+              </View>
+              <T bold size={F.small} color={C.primary} lines={1}>
+                {provinceName}
               </T>
-              <T size={F.small} color={C.primary} lines={1}>
-                {provinceName} ▾
-              </T>
-            </View>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Tìm lịch trình"
+              <Ic name="chevron-down" size={13} color={C.primary} />
+            </Pressable>
+            <T bold size={F.h1} color={C.navy} lines={1}>
+              Lịch trình cộng đồng
+            </T>
+          </View>
+          <SquareButton
+            icon="search"
+            label="Tìm lịch trình"
             onPress={onStartSearch}
-            style={{
-              width: HIT,
-              height: HIT,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Ic name="search" size={22} color={C.navy} />
-          </Pressable>
+          />
+          <SquareButton
+            icon="options-outline"
+            label="Bộ lọc"
+            filled
+            badge={isFiltered}
+            onPress={onOpenFilter}
+          />
         </>
       )}
     </X>

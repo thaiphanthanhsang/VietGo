@@ -1,6 +1,6 @@
 import type { Trip } from '../types/trip';
 
-export const SORTS = ['Phổ biến', 'Mới nhất'] as const;
+export const SORTS = ['Mới nhất', 'Phổ biến'] as const;
 export type CommunitySort = (typeof SORTS)[number];
 
 /** Cách mỗi kiểu sắp xếp được Firestore thực hiện: trường để sắp xếp và chiều. */

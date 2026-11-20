@@ -4,9 +4,10 @@ import { Icon, IconName } from '../components';
 import { DiscoverScreen } from '../screens/discover/DiscoverScreen';
 import { MapScreen } from '../screens/map/MapScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
-import { colors } from '../theme';
 import type { MainTabParamList } from '../types/navigation';
 import { CommunityNavigator } from './CommunityNavigator';
+import { FloatingTabBar } from './FloatingTabBar';
+import { useTabBarSpace } from './tabBarLayout';
 import { TripsNavigator } from './TripsNavigator';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -25,18 +26,13 @@ const TAB_ICONS: Record<
 
 /** 5 tab chính: Khám phá, Bản đồ, Chuyến đi, Cộng đồng, Cá nhân. */
 export function MainTabNavigator() {
+  const tabBarSpace = useTabBarSpace();
   return (
     <Tab.Navigator
+      // Thanh tab nổi bo tròn (tự ẩn khi bàn phím mở).
+      tabBar={props => <FloatingTabBar {...props} />}
       screenOptions={({ route }) => ({
         headerShown: false,
-        // Ẩn thanh tab khi bàn phím mở để không đẩy lên chiếm chỗ của form.
-        tabBarHideOnKeyboard: true,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: {
-          backgroundColor: colors.white,
-          borderTopColor: colors.line,
-        },
         tabBarIcon: ({ focused, color, size }) => (
           <Icon
             name={TAB_ICONS[route.name][focused ? 'active' : 'inactive']}
@@ -54,7 +50,8 @@ export function MainTabNavigator() {
       <Tab.Screen
         name="Map"
         component={MapScreen}
-        options={{ title: 'Bản đồ' }}
+        // Bản đồ có nút nổi sát đáy: dừng cảnh phía trên thanh tab thay vì để thanh đè lên.
+        options={{ title: 'Bản đồ', sceneStyle: { paddingBottom: tabBarSpace } }}
       />
       <Tab.Screen
         name="Trips"

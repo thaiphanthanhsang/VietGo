@@ -10,7 +10,7 @@ export const C = {
   muted: '#8498A0',
   subtle: '#A9B7BB',
   cream: '#FFFCF7',
-  bg: '#FAFBF8',
+  bg: '#F8FAFC',
   white: '#FFFFFF',
   line: '#E8EFED',
   aqua: '#DEF4F2',

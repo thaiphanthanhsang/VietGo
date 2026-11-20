@@ -14,13 +14,12 @@ import { useAppNavigation } from '../../hooks/useAppNavigation';
 import { usePagedPublicTrips } from '../../hooks/usePagedPublicTrips';
 import { useProvinceCounts } from '../../hooks/useProvinceCounts';
 import { useTripLikes } from '../../hooks/useTripLikes';
+import { useTabBarSpace } from '../../navigation/tabBarLayout';
 import type { CommunityStackParamList } from '../../types/navigation';
 import { Chip } from '../../ui/Chip';
 import { ChipScroll } from '../../ui/ChipScroll';
 import { Empty } from '../../ui/Empty';
-import { Ic } from '../../ui/Ic';
 import { T } from '../../ui/T';
-import { X } from '../../ui/X';
 import { C, F, HIT, S } from '../../ui/tokens';
 import {
   BUDGET_FILTERS,
@@ -44,12 +43,13 @@ type Props = NativeStackScreenProps<CommunityStackParamList, 'CommunityList'>;
 export function CommunityScreen({ navigation, route }: Props) {
   const appNavigation = useAppNavigation();
   const { isLiked, toggleLike } = useTripLikes();
+  const tabBarSpace = useTabBarSpace();
 
   // `null` nghĩa là "Tất cả tỉnh" (mặc định): hiện lịch trình của mọi tỉnh.
   const [chosenId, setChosenId] = useState<string | null>(
     route.params?.provinceId ?? null,
   );
-  const [sort, setSort] = useState<CommunitySort>('Phổ biến');
+  const [sort, setSort] = useState<CommunitySort>('Mới nhất');
   const [isSearching, setIsSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [isProvinceOpen, setIsProvinceOpen] = useState(false);
@@ -160,46 +160,25 @@ export function CommunityScreen({ navigation, route }: Props) {
           provinceName={province?.name ?? ALL_PROVINCES_LABEL}
           isSearching={isSearching}
           query={query}
+          isFiltered={isFiltered}
           onChangeQuery={setQuery}
           onOpenProvince={() => setIsProvinceOpen(true)}
+          onOpenFilter={() => setIsFilterOpen(true)}
           onStartSearch={() => setIsSearching(true)}
           onCloseSearch={closeSearch}
         />
-        <X style={{ paddingHorizontal: S.gutter, gap: S.sm }}>
-          <View style={{ flex: 1 }}>
-            <ChipScroll>
-              {SORTS.map(name => (
-                <Chip
-                  key={name}
-                  label={name}
-                  active={sort === name}
-                  onPress={() => setSort(name)}
-                />
-              ))}
-            </ChipScroll>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Bộ lọc"
-            onPress={() => setIsFilterOpen(true)}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: isFiltered ? C.primary : C.white,
-              borderWidth: 1,
-              borderColor: isFiltered ? C.primary : C.line,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Ic
-              name="options-outline"
-              size={19}
-              color={isFiltered ? C.white : C.navy}
-            />
-          </Pressable>
-        </X>
+        <View style={{ paddingHorizontal: S.gutter }}>
+          <ChipScroll>
+            {SORTS.map(name => (
+              <Chip
+                key={name}
+                label={name}
+                active={sort === name}
+                onPress={() => setSort(name)}
+              />
+            ))}
+          </ChipScroll>
+        </View>
         <FlatList
           data={items}
           keyExtractor={trip => trip.id}
@@ -239,10 +218,10 @@ export function CommunityScreen({ navigation, route }: Props) {
               <T
                 size={F.caption}
                 color={C.muted}
-                style={{ textAlign: 'center' }}
+                style={{ textAlign: 'center', paddingHorizontal: S.lg }}
               >
-                Lịch trình do người dùng VietGo chia sẻ. VietGo không hiển thị
-                đánh giá giả.
+                Lịch trình do người dùng VietGo chia sẻ, không có đánh giá giả.
+                Hãy kiểm tra lại thời tiết và chi phí trước chuyến đi.
               </T>
             </View>
           }
@@ -256,7 +235,10 @@ export function CommunityScreen({ navigation, route }: Props) {
             />
           }
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: S.gutter, paddingBottom: S.xl }}
+          contentContainerStyle={{
+            padding: S.gutter,
+            paddingBottom: tabBarSpace + S.lg,
+          }}
           showsVerticalScrollIndicator={false}
         />
 

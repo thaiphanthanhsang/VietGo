@@ -265,7 +265,7 @@ export function ProvinceContent({
     <ScrollView
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: 32 }}
-      style={{ flex: 1, backgroundColor: C.cream }}
+      style={{ flex: 1, backgroundColor: C.bg }}
     >
       <PlaceImage
         photo={photo}
@@ -284,7 +284,7 @@ export function ProvinceContent({
       </PlaceImage>
       <View
         style={{
-          backgroundColor: C.cream,
+          backgroundColor: C.bg,
           borderTopLeftRadius: R.sheet,
           borderTopRightRadius: R.sheet,
           marginTop: -S.xl,
