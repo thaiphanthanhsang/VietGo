@@ -12,7 +12,6 @@ import { Empty } from '../../ui/Empty';
 import { Ic } from '../../ui/Ic';
 import { T } from '../../ui/T';
 import { X } from '../../ui/X';
-import { useTabBarSpace } from '../../navigation/tabBarLayout';
 import { C, F, HIT, S, shadow } from '../../ui/tokens';
 import { TripActionSheet } from './components/TripActionSheet';
 import { TripCard } from './components/TripCard';
@@ -31,7 +30,6 @@ export function TripsScreen() {
     useNavigation<NativeStackNavigationProp<TripsStackParamList>>();
   const appNavigation = useAppNavigation();
   const state = useMyTrips();
-  const tabBarSpace = useTabBarSpace();
   const [filter, setFilter] = useState<TripFilter>('all');
   const [menuTrip, setMenuTrip] = useState<Trip | null>(null);
   const [screenHeight, setScreenHeight] = useState(0);
@@ -79,7 +77,7 @@ export function TripsScreen() {
         <ScrollView
           contentContainerStyle={{
             padding: S.gutter,
-            paddingBottom: tabBarSpace + S.lg,
+            paddingBottom: S.lg,
           }}
           showsVerticalScrollIndicator={false}
         >

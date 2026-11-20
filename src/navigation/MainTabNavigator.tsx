@@ -7,7 +7,6 @@ import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import type { MainTabParamList } from '../types/navigation';
 import { CommunityNavigator } from './CommunityNavigator';
 import { FloatingTabBar } from './FloatingTabBar';
-import { useTabBarSpace } from './tabBarLayout';
 import { TripsNavigator } from './TripsNavigator';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -26,7 +25,6 @@ const TAB_ICONS: Record<
 
 /** 5 tab chính: Khám phá, Bản đồ, Chuyến đi, Cộng đồng, Cá nhân. */
 export function MainTabNavigator() {
-  const tabBarSpace = useTabBarSpace();
   return (
     <Tab.Navigator
       // Thanh tab nổi bo tròn (tự ẩn khi bàn phím mở).
@@ -50,8 +48,7 @@ export function MainTabNavigator() {
       <Tab.Screen
         name="Map"
         component={MapScreen}
-        // Bản đồ có nút nổi sát đáy: dừng cảnh phía trên thanh tab thay vì để thanh đè lên.
-        options={{ title: 'Bản đồ', sceneStyle: { paddingBottom: tabBarSpace } }}
+        options={{ title: 'Bản đồ' }}
       />
       <Tab.Screen
         name="Trips"

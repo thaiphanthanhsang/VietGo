@@ -7,7 +7,6 @@ import type { TripsStackParamList } from '../../types/navigation';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Steps } from '../../ui/Steps';
 import { C, S } from '../../ui/tokens';
-import { useTabBarSpace } from '../../navigation/tabBarLayout';
 import { PublishForm } from './components/PublishForm';
 import { TripLoadMessage } from './components/TripLoadMessage';
 
@@ -18,7 +17,6 @@ export function TripPublishScreen({ navigation, route }: Props) {
   const { tripId } = route.params;
   const isFlow = !!route.params.flow;
   const state = useTripDetail(tripId);
-  const tabBarSpace = useTabBarSpace();
 
   const goBack = () =>
     isFlow
@@ -35,7 +33,7 @@ export function TripPublishScreen({ navigation, route }: Props) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: S.gutter,
-          paddingBottom: tabBarSpace + S.lg,
+          paddingBottom: S.lg,
         }}
       >
         {isFlow ? <Steps current={3} /> : null}

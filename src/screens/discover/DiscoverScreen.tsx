@@ -9,9 +9,8 @@ import {
   SectionHeader,
 } from '../../components';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
-import { useTabBarSpace } from '../../navigation/tabBarLayout';
 import { colors, fontSize, spacing } from '../../theme';
-import { DiscoverHeader } from './components/DiscoverHeader';
+import { BANNER_OVERLAP, DiscoverHeader } from './components/DiscoverHeader';
 import { NearbySection } from './components/NearbySection';
 import { WeekendSection } from './components/WeekendSection';
 
@@ -19,7 +18,6 @@ import { WeekendSection } from './components/WeekendSection';
 // tạm báo "sắp có" thay vì để nút không phản hồi.
 export function DiscoverScreen() {
   const navigation = useAppNavigation();
-  const tabBarSpace = useTabBarSpace();
   const openMap = () => navigation.navigate('MainTabs', { screen: 'Map' });
 
   return (
@@ -27,7 +25,7 @@ export function DiscoverScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: tabBarSpace + spacing.lg },
+          { paddingBottom: spacing.lg },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -35,65 +33,69 @@ export function DiscoverScreen() {
           onNotificationsPress={() => navigation.navigate('Notifications')}
         />
 
-        <SearchBarButton
-          placeholder="Tìm địa điểm, tỉnh thành, trải nghiệm..."
-          onPress={() => navigation.navigate('Search')}
-        />
+        <View style={styles.body}>
+          <View style={styles.search}>
+            <SearchBarButton
+              placeholder="Tìm địa điểm, tỉnh thành, trải nghiệm..."
+              onPress={() => navigation.navigate('Search')}
+            />
+          </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Mở địa điểm quanh bạn"
-          onPress={() => navigation.navigate('NearbyMap')}
-          style={styles.nearbyLink}
-        >
-          <Icon name="location" size={16} color={colors.primary} />
-          <AppText bold size={fontSize.small}>
-            Địa điểm gần bạn
-          </AppText>
-          <Icon name="chevron-forward" size={13} color={colors.muted} />
-        </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Mở địa điểm quanh bạn"
+            onPress={() => navigation.navigate('NearbyMap')}
+            style={styles.nearbyLink}
+          >
+            <Icon name="location" size={16} color={colors.primary} />
+            <AppText bold size={fontSize.small}>
+              Địa điểm gần bạn
+            </AppText>
+            <Icon name="chevron-forward" size={13} color={colors.muted} />
+          </Pressable>
 
-        <View style={styles.pills}>
-          <CategoryPill
-            label="Cà phê"
-            icon="cafe"
-            onPress={() =>
-              navigation.navigate('NearbyMap', { initialFilter: 'cafe' })
+          <View style={styles.pills}>
+            <CategoryPill
+              label="Cà phê"
+              icon="cafe"
+              onPress={() =>
+                navigation.navigate('NearbyMap', { initialFilter: 'cafe' })
+              }
+            />
+            <CategoryPill
+              label="Ăn uống"
+              icon="restaurant"
+              onPress={() =>
+                navigation.navigate('NearbyMap', { initialFilter: 'food' })
+              }
+            />
+            <CategoryPill
+              label="Check-in"
+              icon="camera"
+              onPress={() =>
+                navigation.navigate('NearbyMap', { initialFilter: 'checkin' })
+              }
+            />
+          </View>
+
+          <SectionHeader
+            title="Gợi ý gần bạn"
+            linkLabel="Xem bản đồ"
+            onLinkPress={() => navigation.navigate('NearbyMap')}
+          />
+          <NearbySection
+            onPlacePress={place =>
+              navigation.navigate('NearbyMap', { selectedPlaceId: place.id })
             }
           />
-          <CategoryPill
-            label="Ăn uống"
-            icon="restaurant"
-            onPress={() =>
-              navigation.navigate('NearbyMap', { initialFilter: 'food' })
+
+          <WeekendSection
+            onProvincePress={province =>
+              navigation.navigate('ProvinceDetail', { provinceId: province.id })
             }
-          />
-          <CategoryPill
-            label="Check-in"
-            icon="camera"
-            onPress={() =>
-              navigation.navigate('NearbyMap', { initialFilter: 'checkin' })
-            }
+            onSeeMapPress={openMap}
           />
         </View>
-
-        <SectionHeader
-          title="Gợi ý gần bạn"
-          linkLabel="Xem bản đồ"
-          onLinkPress={() => navigation.navigate('NearbyMap')}
-        />
-        <NearbySection
-          onPlacePress={place =>
-            navigation.navigate('NearbyMap', { selectedPlaceId: place.id })
-          }
-        />
-
-        <WeekendSection
-          onProvincePress={province =>
-            navigation.navigate('ProvinceDetail', { provinceId: province.id })
-          }
-          onSeeMapPress={openMap}
-        />
       </ScrollView>
     </SafeAreaView>
   );
@@ -101,7 +103,9 @@ export function DiscoverScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.gutter, paddingBottom: spacing.xl * 2 },
+  content: { paddingBottom: spacing.xl * 2 },
+  body: { paddingHorizontal: spacing.gutter },
+  search: { marginTop: -BANNER_OVERLAP },
   nearbyLink: {
     flexDirection: 'row',
     alignItems: 'center',

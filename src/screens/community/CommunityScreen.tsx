@@ -14,7 +14,6 @@ import { useAppNavigation } from '../../hooks/useAppNavigation';
 import { usePagedPublicTrips } from '../../hooks/usePagedPublicTrips';
 import { useProvinceCounts } from '../../hooks/useProvinceCounts';
 import { useTripLikes } from '../../hooks/useTripLikes';
-import { useTabBarSpace } from '../../navigation/tabBarLayout';
 import type { CommunityStackParamList } from '../../types/navigation';
 import { Chip } from '../../ui/Chip';
 import { ChipScroll } from '../../ui/ChipScroll';
@@ -43,7 +42,6 @@ type Props = NativeStackScreenProps<CommunityStackParamList, 'CommunityList'>;
 export function CommunityScreen({ navigation, route }: Props) {
   const appNavigation = useAppNavigation();
   const { isLiked, toggleLike } = useTripLikes();
-  const tabBarSpace = useTabBarSpace();
 
   // `null` nghĩa là "Tất cả tỉnh" (mặc định): hiện lịch trình của mọi tỉnh.
   const [chosenId, setChosenId] = useState<string | null>(
@@ -237,7 +235,7 @@ export function CommunityScreen({ navigation, route }: Props) {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: S.gutter,
-            paddingBottom: tabBarSpace + S.lg,
+            paddingBottom: S.lg,
           }}
           showsVerticalScrollIndicator={false}
         />
