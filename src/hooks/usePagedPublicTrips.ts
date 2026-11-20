@@ -6,6 +6,7 @@ import {
   setCachedPublicTrips,
   type TripCursor,
 } from '../services/publicTripsCache';
+import { measure } from '../services/performance';
 import { fetchPublicTripsPage } from '../services/tripService';
 import type { Trip } from '../types/trip';
 import { CommunitySort, SORT_QUERY } from '../utils/communityFilters';
@@ -51,12 +52,21 @@ export function usePagedPublicTrips(
       }
       try {
         const { field, direction } = SORT_QUERY[sort];
-        const page = await fetchPublicTripsPage({
-          provinceId,
-          sortField: field,
-          sortDirection: direction,
-          pageSize: PAGE_SIZE,
-        });
+        const page = await measure(
+          'community_first_page',
+          () =>
+            fetchPublicTripsPage({
+              provinceId,
+              sortField: field,
+              sortDirection: direction,
+              pageSize: PAGE_SIZE,
+            }),
+          {
+            scope: provinceId ? 'province' : 'all',
+            sort: String(sort),
+            source: 'network',
+          },
+        );
         if (request !== requestRef.current) return;
         cursorRef.current = page.cursor;
         setCachedPublicTrips(key, { ...page, fetchedAt: Date.now() });
@@ -80,6 +90,12 @@ export function usePagedPublicTrips(
   useEffect(() => {
     const cached = getCachedPublicTrips(key);
     if (cached) {
+      // Ghi một lần đo gần như 0 ms để so với lần tải qua mạng trên Console.
+      measure('community_first_page', async () => undefined, {
+        scope: provinceId ? 'province' : 'all',
+        sort: String(sort),
+        source: 'cache',
+      });
       requestRef.current++;
       cursorRef.current = cached.cursor;
       setState({
@@ -92,7 +108,7 @@ export function usePagedPublicTrips(
     } else {
       loadFirstPage(false);
     }
-  }, [key, loadFirstPage]);
+  }, [key, loadFirstPage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadMore = useCallback(async () => {
     if (state.status !== 'ready' || !state.hasMore || state.isLoadingMore) {
@@ -102,13 +118,18 @@ export function usePagedPublicTrips(
     setState({ ...state, isLoadingMore: true });
     try {
       const { field, direction } = SORT_QUERY[sort];
-      const page = await fetchPublicTripsPage({
-        provinceId,
-        sortField: field,
-        sortDirection: direction,
-        pageSize: PAGE_SIZE,
-        after: cursorRef.current,
-      });
+      const page = await measure(
+        'community_next_page',
+        () =>
+          fetchPublicTripsPage({
+            provinceId,
+            sortField: field,
+            sortDirection: direction,
+            pageSize: PAGE_SIZE,
+            after: cursorRef.current,
+          }),
+        { scope: provinceId ? 'province' : 'all', sort: String(sort) },
+      );
       if (request !== requestRef.current) return;
       cursorRef.current = page.cursor;
       const trips = [...state.trips, ...page.trips];

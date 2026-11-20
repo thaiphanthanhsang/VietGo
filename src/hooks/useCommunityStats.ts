@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getProvinceById, provinces } from '../data/provinces';
+import { measure } from '../services/performance';
 import {
   countPublicTripsByProvince,
   fetchCommunityTotals,
@@ -35,10 +36,12 @@ type Aggregates = Pick<
 >;
 
 async function loadAggregates(): Promise<Aggregates> {
-  const [totals, byProvince] = await Promise.all([
-    fetchCommunityTotals(),
-    countPublicTripsByProvince(provinces.map(province => province.id)),
-  ]);
+  const [totals, byProvince] = await measure('community_stats', () =>
+    Promise.all([
+      fetchCommunityTotals(),
+      countPublicTripsByProvince(provinces.map(province => province.id)),
+    ]),
+  );
   const withPlans = Object.keys(byProvince).filter(id => byProvince[id] > 0);
   const bars: ProvinceBar[] = withPlans
     .map(id => ({

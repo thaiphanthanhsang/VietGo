@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { measure } from '../services/performance';
 import { searchEverywhere, searchNearby } from '../services/search';
 import type { Coordinates } from '../types/location';
 import type { SearchHit } from '../types/search';
@@ -44,10 +45,17 @@ export function useSearch(query: string, near: Coordinates | null) {
     setState(previous => ({ ...previous, status: 'loading' }));
 
     const timer = setTimeout(async () => {
-      const [nearby, everywhere] = await Promise.allSettled([
-        near ? searchNearby(keyword, near) : Promise.resolve([] as SearchHit[]),
-        searchEverywhere(keyword, near ?? undefined),
-      ]);
+      const [nearby, everywhere] = await measure(
+        'search_places',
+        () =>
+          Promise.allSettled([
+            near
+              ? searchNearby(keyword, near)
+              : Promise.resolve([] as SearchHit[]),
+            searchEverywhere(keyword, near ?? undefined),
+          ]),
+        { hasLocation: near ? 'yes' : 'no' },
+      );
       if (requestId !== latestRequest.current) return;
 
       if (nearby.status === 'rejected' && everywhere.status === 'rejected') {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { attractionsNear } from '../services/attractions/attractionsNear';
+import { measure } from '../services/performance';
 import type { TravelPlace } from '../types/place';
 import type { Province } from '../types/province';
 
@@ -20,7 +21,9 @@ export function useProvinceAttractions(province: Province | null) {
     if (!province) return;
     let cancelled = false;
     setState({ status: 'loading' });
-    attractionsNear(province.id, province.lat, province.lng)
+    measure('province_attractions', () =>
+      attractionsNear(province.id, province.lat, province.lng),
+    )
       .then(places => !cancelled && setState({ status: 'ready', places }))
       .catch(
         error =>
