@@ -7,8 +7,11 @@ import {
   Pressable,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardLift } from '../hooks/useKeyboardLift';
+import { useKeyboardInset } from './KeyboardAvoidingRoot';
 import { cardShadow, colors, radius, spacing } from '../theme';
 
 const SPRING = {
@@ -33,6 +36,13 @@ type AnimatedSheetProps = {
   onClose: () => void;
   /** Chiều cao phần giao diện nằm dưới sheet (thanh tab), để tính độ nâng khi bàn phím mở. */
   bottomOffset?: number;
+  /**
+   * Khi bàn phím mở, bảng trượt lên (tối đa tới sát thanh trạng thái) và giữ nguyên độ cao đó
+   * sau khi bàn phím tắt; chỉ trượt xuống khi đóng bảng (nút X hoặc kéo tay cầm xuống).
+   */
+  keepRaised?: boolean;
+  /** Màu nền bảng; mặc định là màu kem. */
+  backgroundColor?: string;
   children: React.ReactNode;
 };
 
@@ -43,12 +53,39 @@ type AnimatedSheetProps = {
 export function AnimatedSheet({
   visible,
   modal = false,
-  height,
+  height: heightProp,
   onClose,
   bottomOffset = 0,
+  keepRaised = false,
+  backgroundColor = colors.cream,
   children,
 }: AnimatedSheetProps) {
-  const offset = useRef(new Animated.Value(height)).current;
+  const offset = useRef(new Animated.Value(heightProp)).current;
+  // Khung gốc co lại khi bàn phím mở nên bảng tự được đẩy lên đúng bằng `keyboardInset`.
+  const keyboardInset = useKeyboardInset();
+  const { height: windowHeight } = useWindowDimensions();
+  const { top: topInset } = useSafeAreaInsets();
+
+  // Chiều cao do màn hình truyền vào thường tính theo khung đang co (70% chiều cao khung), nên đổi
+  // theo bàn phím. Khi giữ độ nâng, chốt chiều cao lúc bàn phím đóng để bảng không đổi cỡ.
+  const stableHeight = useRef(heightProp);
+  if (!keepRaised || keyboardInset === 0) stableHeight.current = heightProp;
+  const height = keepRaised ? stableHeight.current : heightProp;
+
+  // Ghi nhớ mức nâng lớn nhất (chặn trần để đỉnh bảng không ra khỏi màn hình) và bù vào
+  // translateY để mức đó được giữ nguyên khi bàn phím tắt. Tính ngay lúc render, không qua
+  // state, để không có nhịp nào bảng bị đặt sai chỗ.
+  const peakInset = useRef(0);
+  useEffect(() => {
+    if (visible) peakInset.current = 0;
+  }, [visible]);
+  if (keepRaised && visible && keyboardInset > peakInset.current) {
+    peakInset.current = keyboardInset;
+  }
+  const maxRaise = Math.max(0, windowHeight - height - topInset - spacing.md);
+  // Đang được khung đẩy lên `keyboardInset`, cần nâng `raise` → dịch xuống `keyboardInset - raise`.
+  const raise = keepRaised ? Math.min(peakInset.current, maxRaise) : 0;
+  const hold = keepRaised ? keyboardInset - raise : 0;
   // Thanh tab cao thêm phần home indicator nên độ nâng khi bàn phím mở cũng phải cộng thêm.
   const lift = useKeyboardLift(bottomOffset, visible);
   const [isMounted, setIsMounted] = useState(visible);
@@ -125,7 +162,12 @@ export function AnimatedSheet({
           styles.sheet,
           {
             height,
-            transform: [{ translateY: Animated.subtract(offset, lift) }],
+            backgroundColor,
+            transform: [
+              {
+                translateY: Animated.add(Animated.subtract(offset, lift), hold),
+              },
+            ],
           },
         ]}
       >
@@ -150,7 +192,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: colors.cream,
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
     ...cardShadow,

@@ -12,6 +12,7 @@ import { X } from '../ui/X';
 import { C, F, S } from '../ui/tokens';
 import { createNameMatcher } from '../utils/text';
 import { AnimatedSheet } from './AnimatedSheet';
+import { useKeyboardInset } from './KeyboardAvoidingRoot';
 import { PlaceImage } from './PlaceImage';
 
 type ProvincePickerModalProps = {
@@ -36,6 +37,7 @@ export function ProvincePickerModal({
   selectedId,
 }: ProvincePickerModalProps) {
   const [query, setQuery] = useState('');
+  const keyboardInset = useKeyboardInset();
   const matches = createNameMatcher(query);
   const items = query.trim()
     ? provinces.filter(p => matches(p.name) || (!!p.city && matches(p.city)))
@@ -47,7 +49,14 @@ export function ProvincePickerModal({
   };
 
   return (
-    <AnimatedSheet modal visible={visible} height={height} onClose={close}>
+    <AnimatedSheet
+      modal
+      keepRaised
+      backgroundColor={C.bg}
+      visible={visible}
+      height={height}
+      onClose={close}
+    >
       <View style={{ flex: 1 }}>
         <X style={{ paddingHorizontal: S.gutter, marginBottom: S.sm }}>
           <T bold size={F.h3} color={C.navy} style={{ flex: 1 }}>
@@ -68,7 +77,8 @@ export function ProvincePickerModal({
           keyboardDismissMode="on-drag"
           contentContainerStyle={{
             paddingHorizontal: S.gutter,
-            paddingBottom: S.xl,
+            // Bàn phím phủ lên phần dưới bảng: chừa chỗ để vẫn cuộn tới mục cuối.
+            paddingBottom: S.xl + keyboardInset,
           }}
         >
           {items.map(province => (
