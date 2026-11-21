@@ -78,6 +78,8 @@ export function MapScreen({ navigation, route }: Props) {
   const selectedProvince =
     selection?.kind === 'province' ? selection.province : null;
   const attractions = useProvinceAttractions(selectedProvince);
+  const attractionPlaces =
+    attractions.status === 'ready' ? attractions.places : null;
   const {
     coordinates,
     message: locationMessage,
@@ -227,10 +229,10 @@ export function MapScreen({ navigation, route }: Props) {
 
   // Điểm du lịch của tỉnh đang chọn tải xong thì đặt pin ảnh lên bản đồ.
   useEffect(() => {
-    if (attractions.status !== 'ready' || !selectedProvince) return;
+    if (!attractionPlaces || !selectedProvince) return;
     map.current?.send({
       type: 'places',
-      items: attractions.places.map(place => ({
+      items: attractionPlaces.map(place => ({
         id: place.id,
         name: place.name,
         lat: place.lat,
@@ -239,7 +241,8 @@ export function MapScreen({ navigation, route }: Props) {
       })),
       selected: null,
     });
-  }, [attractions.status, selectedProvince]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Danh sách đổi (OpenStreetMap trước, bản đầy đủ sau) thì đặt lại pin.
+  }, [attractionPlaces, selectedProvince]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Tham số từ màn khác (mở một tỉnh hoặc ghim một địa điểm); xử lý xong thì xoá để không lặp lại.
   useEffect(() => {

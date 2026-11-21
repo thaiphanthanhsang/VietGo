@@ -29,7 +29,7 @@ import {
 import { DayThemeField } from './components/DayThemeField';
 import { FlowButtons } from './components/FlowButtons';
 import { StopEditSheet } from './components/StopEditSheet';
-import { StopRow } from './components/StopRow';
+import { DraggableStopList } from './components/DraggableStopList';
 import { TripActionSheet } from './components/TripActionSheet';
 import { TripLoadMessage } from './components/TripLoadMessage';
 
@@ -47,6 +47,8 @@ export function ItineraryScreen({ navigation, route }: Props) {
   const [editingStop, setEditingStop] = useState<TripStop | null>(null);
   const [menuTrip, setMenuTrip] = useState<Trip | null>(null);
   const [screenHeight, setScreenHeight] = useState(0);
+  // Đang kéo một điểm dừng: tắt cuộn dọc để ngón tay không kéo cả trang.
+  const [isDraggingStop, setIsDraggingStop] = useState(false);
 
   const trip = state.status === 'ready' ? state.trip : null;
 
@@ -134,6 +136,7 @@ export function ItineraryScreen({ navigation, route }: Props) {
         <ScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          scrollEnabled={!isDraggingStop}
           contentContainerStyle={{
             paddingHorizontal: S.gutter,
             paddingTop: S.md,
@@ -149,15 +152,12 @@ export function ItineraryScreen({ navigation, route }: Props) {
             />
           ) : null}
           {stops.length ? (
-            stops.map((stop, index) => (
-              <StopRow
-                key={stop.id}
-                stop={stop}
-                isFirst={index === 0}
-                isLast={index === stops.length - 1}
-                onPress={() => setEditingStop(stop)}
-              />
-            ))
+            <DraggableStopList
+              stops={stops}
+              onStopPress={setEditingStop}
+              onReorder={next => setStops(retime(next))}
+              onDraggingChange={setIsDraggingStop}
+            />
           ) : (
             <Empty
               title={`Ngày ${selectedDay} chưa có địa điểm`}

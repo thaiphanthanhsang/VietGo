@@ -27,6 +27,8 @@ const ATTRACTION_TYPES = [
   'Q1146180',
 ];
 const MAX_RESULTS = 20;
+/** Truy vấn SPARQL hay chậm: quá hạn thì bỏ, dùng nguồn OpenStreetMap thay vì bắt người dùng chờ. */
+const SPARQL_TIMEOUT_MS = 12000;
 const MIN_POPULARITY_WITHOUT_PHOTO = 3;
 const NATURE_PATTERN = /núi|hồ|thác|vịnh|đảo|vườn quốc gia|bãi/i;
 
@@ -64,6 +66,7 @@ export async function fetchWikidataAttractions(
       buildQuery(lat, lng, radiusKm),
     )}`,
     { Accept: 'application/sparql-results+json' },
+    SPARQL_TIMEOUT_MS,
   );
 
   const byId = new Map<string, Candidate>();

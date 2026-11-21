@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -34,7 +34,7 @@ import { TripLoadMessage } from './components/TripLoadMessage';
 
 type Props = NativeStackScreenProps<TripsStackParamList, 'AddPlace'>;
 
-const MAX_ROWS = 40;
+const PAGE_SIZE = 10;
 const SKELETON_ROWS = [0, 1, 2, 3];
 /** Hai điểm cùng tên và cách nhau dưới ngần này (mét) coi là một. */
 const SAME_PLACE_DISTANCE_M = 150;
@@ -45,6 +45,11 @@ export function AddPlaceScreen({ navigation, route }: Props) {
   const state = useTripDetail(tripId);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<AddPlaceFilter>('all');
+  // Số dòng đang hiện: 10 mỗi lần, đổi từ khoá hoặc bộ lọc thì về lại 10.
+  const [shownCount, setShownCount] = useState(PAGE_SIZE);
+  useEffect(() => {
+    setShownCount(PAGE_SIZE);
+  }, [query, filter]);
 
   const province =
     state.status === 'ready' ? getProvinceById(state.trip.provinceId) : null;
@@ -203,16 +208,26 @@ export function AddPlaceScreen({ navigation, route }: Props) {
         </View>
       );
     }
-    return visible
-      .slice(0, MAX_ROWS)
-      .map(hit => (
-        <AddPlaceRow
-          key={hit.id}
-          hit={hit}
-          isAdded={!!findAdded(hit)}
-          onToggle={() => toggle(hit)}
-        />
-      ));
+    return (
+      <>
+        {visible.slice(0, shownCount).map(hit => (
+          <AddPlaceRow
+            key={hit.id}
+            hit={hit}
+            isAdded={!!findAdded(hit)}
+            onToggle={() => toggle(hit)}
+          />
+        ))}
+        {visible.length > shownCount ? (
+          <Btn
+            label={`Tải thêm (${shownCount}/${visible.length})`}
+            outline
+            onPress={() => setShownCount(count => count + PAGE_SIZE)}
+            style={{ marginTop: S.md }}
+          />
+        ) : null}
+      </>
+    );
   };
 
   return (

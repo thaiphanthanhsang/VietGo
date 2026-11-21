@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
@@ -9,8 +9,9 @@ import {
   PlaceListRow,
 } from '../../../components';
 import { colors, fontSize, radius, spacing } from '../../../theme';
-import type { PlaceDetailData } from '../../../types/place';
+import type { PlaceDetailData, TravelPlace } from '../../../types/place';
 import type { Province } from '../../../types/province';
+import { usePageSlice } from '../../../hooks/usePageSlice';
 import { useProvinceAttractions } from '../../../hooks/useProvinceAttractions';
 
 type ProvincePanelProps = {
@@ -30,6 +31,13 @@ export function ProvincePanel({
   onOpenProvince,
   onPlacePress,
 }: ProvincePanelProps) {
+  const allPlaces = useMemo<TravelPlace[]>(
+    () => (attractions.status === 'ready' ? attractions.places : []),
+    [attractions],
+  );
+  // Hiện từng 10 điểm, bấm "Tải thêm" để xem tiếp.
+  const page = usePageSlice(allPlaces, province.id);
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -83,18 +91,30 @@ export function ProvincePanel({
         ) : null}
 
         {attractions.status === 'ready'
-          ? attractions.places
-              .slice(0, 8)
-              .map(place => (
-                <PlaceListRow
-                  key={place.id}
-                  photo={place.photo}
-                  title={place.name}
-                  subtitle={place.kind}
-                  onPress={() => onPlacePress(place)}
-                />
-              ))
+          ? page.visible.map(place => (
+              <PlaceListRow
+                key={place.id}
+                photo={place.photo}
+                title={place.name}
+                subtitle={place.kind}
+                onPress={() => onPlacePress(place)}
+              />
+            ))
           : null}
+
+        {attractions.status === 'ready' && page.hasMore ? (
+          <Button
+            label={`Tải thêm (${page.visible.length}/${page.total})`}
+            variant="outline"
+            onPress={page.loadMore}
+          />
+        ) : null}
+
+        {attractions.status === 'ready' && attractions.isRefining ? (
+          <AppText size={fontSize.caption} color={colors.muted}>
+            Đang bổ sung thêm ảnh và mô tả...
+          </AppText>
+        ) : null}
 
         <Button
           label="Xem chi tiết tỉnh"

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '../../../components';
 import { provincePhoto } from '../../../data/provincePhotos';
 import { useNearbyHits } from '../../../hooks/useNearbyHits';
+import { usePageSlice } from '../../../hooks/usePageSlice';
 import { useProvinceAttractions } from '../../../hooks/useProvinceAttractions';
 import { usePagedPublicTrips } from '../../../hooks/usePagedPublicTrips';
 import { useProvinceTripCount } from '../../../hooks/useProvinceTripCount';
@@ -35,6 +36,8 @@ type Tab = (typeof TABS)[number];
 
 const HERO_HEIGHT = 220;
 const SKELETON_COUNT = 3;
+/** Số điểm nổi bật xếp ngang ở tab Tổng quan. */
+const HIGHLIGHT_COUNT = 10;
 const MAX_PREVIEW_PLANS = 2;
 
 type ProvinceContentProps = {
@@ -86,6 +89,10 @@ export function ProvinceContent({
     .filter(hit => hit.isCafe)
     .map(hitToProvincePlace);
   const planList = plans.status === 'ready' ? plans.trips : [];
+  // Danh sách địa điểm hiện từng 10 mục, bấm "Tải thêm" để xem tiếp.
+  const placePage = usePageSlice(places, province.id);
+  const foodPage = usePageSlice(foodPlaces, province.id);
+  const cafePage = usePageSlice(cafePlaces, province.id);
 
   const renderPlanList = (list: Trip[]) =>
     list.length ? (
@@ -101,15 +108,28 @@ export function ProvinceContent({
       />
     );
 
-  const renderRows = (list: ProvincePlace[], emptyTitle: string) =>
-    list.length ? (
-      list.map(place => (
-        <ProvincePlaceRow
-          key={place.id}
-          place={place}
-          onPress={() => onPlacePress(place.detail)}
-        />
-      ))
+  const renderRows = (
+    page: ReturnType<typeof usePageSlice<ProvincePlace>>,
+    emptyTitle: string,
+  ) =>
+    page.visible.length ? (
+      <>
+        {page.visible.map(place => (
+          <ProvincePlaceRow
+            key={place.id}
+            place={place}
+            onPress={() => onPlacePress(place.detail)}
+          />
+        ))}
+        {page.hasMore ? (
+          <Btn
+            label={`Tải thêm địa điểm (${page.visible.length}/${page.total})`}
+            outline
+            onPress={page.loadMore}
+            style={{ marginTop: S.sm }}
+          />
+        ) : null}
+      </>
     ) : (
       <Empty
         title={emptyTitle}
@@ -172,7 +192,7 @@ export function ProvinceContent({
         style={{ marginRight: -S.gutter }}
         contentContainerStyle={{ paddingRight: S.gutter }}
       >
-        {places.map(place => (
+        {places.slice(0, HIGHLIGHT_COUNT).map(place => (
           <ProvincePlaceCard
             key={place.id}
             place={place}
@@ -227,7 +247,9 @@ export function ProvinceContent({
           {renderPlanList(planList)}
           {plans.status === 'ready' && plans.hasMore ? (
             <Btn
-              label={plans.isLoadingMore ? 'Đang tải...' : 'Tải thêm lịch trình'}
+              label={
+                plans.isLoadingMore ? 'Đang tải...' : 'Tải thêm lịch trình'
+              }
               outline
               disabled={plans.isLoadingMore}
               onPress={loadMorePlans}
@@ -243,7 +265,12 @@ export function ProvinceContent({
           <Sect title="Địa điểm được gợi ý" />
           {attractions.status === 'loading'
             ? renderSkeletons()
-            : renderRows(places, 'Chưa có địa điểm')}
+            : renderRows(placePage, 'Chưa có địa điểm')}
+          {attractions.status === 'ready' && attractions.isRefining ? (
+            <T size={F.caption} color={C.muted} style={{ marginTop: S.sm }}>
+              Đang bổ sung thêm ảnh và mô tả từ Wikidata...
+            </T>
+          ) : null}
         </>
       );
     }
@@ -254,7 +281,7 @@ export function ProvinceContent({
         {pool === null
           ? renderSkeletons()
           : renderRows(
-              isFood ? foodPlaces : cafePlaces,
+              isFood ? foodPage : cafePage,
               isFood ? 'Chưa có quán ăn' : 'Chưa có quán cà phê',
             )}
       </>

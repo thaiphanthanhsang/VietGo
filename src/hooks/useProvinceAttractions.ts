@@ -6,11 +6,17 @@ import type { Province } from '../types/province';
 
 type LoadState =
   | { status: 'loading' }
-  | { status: 'ready'; places: TravelPlace[] }
+  | {
+      status: 'ready';
+      places: TravelPlace[];
+      /** `true` khi mới có điểm từ OpenStreetMap; Wikidata (có ảnh đẹp, mô tả) còn đang tải để bổ sung. */
+      isRefining: boolean;
+    }
   | { status: 'error'; message: string };
 
 /**
  * Điểm du lịch của một tỉnh, tải khi `province` đổi. `province = null` thì chưa tải gì (`status: 'idle'`).
+ * Hiện danh sách OpenStreetMap ngay khi có (`isRefining: true`), rồi thay bằng bản đầy đủ khi Wikidata xong.
  * `reload` để thử lại khi lỗi.
  */
 export function useProvinceAttractions(province: Province | null) {
@@ -20,19 +26,37 @@ export function useProvinceAttractions(province: Province | null) {
   useEffect(() => {
     if (!province) return;
     let cancelled = false;
+    let isFinished = false;
     setState({ status: 'loading' });
-    measure('province_attractions', () =>
-      attractionsNear(province.id, province.lat, province.lng),
-    )
-      .then(places => !cancelled && setState({ status: 'ready', places }))
-      .catch(
-        error =>
-          !cancelled &&
-          setState({
-            status: 'error',
-            message: `Không tải được điểm du lịch: ${(error as Error).message}`,
-          }),
-      );
+
+    const { quick, full } = attractionsNear(
+      province.id,
+      province.lat,
+      province.lng,
+    );
+    // Đo từ lúc mở tới lúc có danh sách đầy đủ (trace cũ, để so sánh trước/sau).
+    measure('province_attractions', () => full)
+      .then(places => {
+        isFinished = true;
+        if (!cancelled)
+          setState({ status: 'ready', places, isRefining: false });
+      })
+      .catch(error => {
+        isFinished = true;
+        if (cancelled) return;
+        setState({
+          status: 'error',
+          message: `Không tải được điểm du lịch: ${(error as Error).message}`,
+        });
+      });
+    // Đo riêng thời gian tới lúc người dùng thấy danh sách đầu tiên.
+    measure('province_attractions_first_paint', () => quick)
+      .then(places => {
+        if (cancelled || isFinished || !places.length) return;
+        setState({ status: 'ready', places, isRefining: true });
+      })
+      .catch(() => undefined);
+
     return () => {
       cancelled = true;
     };

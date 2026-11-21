@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { GestureResponderHandlers, Pressable, View } from 'react-native';
 import { PlaceImage } from '../../../components';
 import type { TripStop } from '../../../types/trip';
 import { Card } from '../../../ui/Card';
@@ -15,10 +15,18 @@ type StopRowProps = {
   isFirst: boolean;
   isLast: boolean;
   onPress: () => void;
+  /** Bộ xử lý chạm của nút kéo ≡ (từ `PanResponder`); bỏ trống thì chỉ là biểu tượng. */
+  handleProps?: GestureResponderHandlers;
 };
 
-/** Một điểm dừng trên đường thời gian: giờ, chấm nối và thẻ địa điểm; bấm để sửa. */
-export function StopRow({ stop, isFirst, isLast, onPress }: StopRowProps) {
+/** Một điểm dừng trên đường thời gian: giờ, chấm nối và thẻ địa điểm; bấm để sửa, kéo ≡ để đổi thứ tự. */
+export function StopRow({
+  stop,
+  isFirst,
+  isLast,
+  onPress,
+  handleProps,
+}: StopRowProps) {
   return (
     <View style={{ flexDirection: 'row', gap: S.sm }}>
       <T
@@ -100,7 +108,14 @@ export function StopRow({ stop, isFirst, isLast, onPress }: StopRowProps) {
               </X>
             </X>
           </View>
-          <Ic name="reorder-three" size={20} color={C.subtle} />
+          <View
+            {...handleProps}
+            accessibilityLabel={`Kéo để đổi thứ tự ${stop.name}`}
+            // Vùng chạm rộng hơn biểu tượng để dễ nắm bằng ngón tay.
+            style={{ padding: S.md, margin: -S.md }}
+          >
+            <Ic name="reorder-three" size={20} color={C.subtle} />
+          </View>
         </Card>
       </Pressable>
     </View>

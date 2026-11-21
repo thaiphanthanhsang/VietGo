@@ -4,6 +4,8 @@ import { fetchWikimediaJson } from './wikimediaClient';
 
 const MAX_FILES_PER_REQUEST = 50;
 const PHOTO_WIDTH = 500;
+/** Tra tác giả/giấy phép chỉ là phần bổ sung: chậm thì dùng ảnh cơ bản, không chờ lâu. */
+const INFO_TIMEOUT_MS = 8000;
 
 const stripHtml = (text?: string) =>
   text
@@ -32,6 +34,8 @@ export async function fetchCommonsPhotoInfo(files: string[]) {
       `https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(
         unique.join('|'),
       )}&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=${PHOTO_WIDTH}&format=json&origin=*`,
+      {},
+      INFO_TIMEOUT_MS,
     );
     // Commons chuẩn hoá tên file (đổi "_" thành khoảng trắng...), cần ánh xạ lại về tên gốc.
     const normalized = new Map<string, string>(

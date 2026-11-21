@@ -1,7 +1,7 @@
 import { WIKIMEDIA_USER_AGENT } from '../../constants/http';
 import { withTimeout } from '../../utils/withTimeout';
 
-const REQUEST_TIMEOUT_MS = 30000;
+const DEFAULT_TIMEOUT_MS = 30000;
 const TIMEOUT_MESSAGE = 'Hết thời gian chờ máy chủ Wikimedia';
 
 /**
@@ -11,6 +11,7 @@ const TIMEOUT_MESSAGE = 'Hết thời gian chờ máy chủ Wikimedia';
 export async function fetchWikimediaJson(
   url: string,
   extraHeaders: Record<string, string> = {},
+  timeoutMs = DEFAULT_TIMEOUT_MS,
 ) {
   const response = await withTimeout(
     fetch(url, {
@@ -20,7 +21,7 @@ export async function fetchWikimediaJson(
         ...extraHeaders,
       },
     }),
-    REQUEST_TIMEOUT_MS,
+    timeoutMs,
     TIMEOUT_MESSAGE,
   );
   if (!response.ok) throw new Error(`Wikimedia lỗi HTTP ${response.status}`);
