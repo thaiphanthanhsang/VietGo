@@ -29,13 +29,18 @@ export function useProvinceAttractions(province: Province | null) {
     let isFinished = false;
     setState({ status: 'loading' });
 
-    const { quick, full } = attractionsNear(
+    const { quick, full, source } = attractionsNear(
       province.id,
       province.lat,
       province.lng,
     );
     // Đo từ lúc mở tới lúc có danh sách đầy đủ (trace cũ, để so sánh trước/sau).
-    measure('province_attractions', () => full)
+    measure('province_attractions', async setAttribute => {
+      const places = await full;
+      // Gắn nguồn (firestore / firestore_stale / network) để so sánh trên Console.
+      setAttribute('source', await source);
+      return places;
+    })
       .then(places => {
         isFinished = true;
         if (!cancelled)

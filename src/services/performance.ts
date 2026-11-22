@@ -12,7 +12,7 @@ export type TraceAttributes = Record<string, string>;
  */
 export async function measure<T>(
   name: string,
-  task: () => Promise<T>,
+  task: (setAttribute: (key: string, value: string) => void) => Promise<T>,
   attributes: TraceAttributes = {},
 ): Promise<T> {
   let activeTrace: ReturnType<typeof trace> | null = null;
@@ -28,7 +28,13 @@ export async function measure<T>(
 
   let result = 'ok';
   try {
-    return await task();
+    return await task((key, value) => {
+      try {
+        activeTrace?.putAttribute(key, value);
+      } catch {
+        // Bỏ qua: đo lỗi không ảnh hưởng người dùng.
+      }
+    });
   } catch (error) {
     result = 'error';
     throw error;
