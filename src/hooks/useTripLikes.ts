@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 import { setTripLiked, subscribeToMyLikes } from '../services/tripService';
 import { getFirestoreErrorMessage } from '../utils/firestoreErrors';
 import { useAuth } from './useAuth';
+import { feedback } from '../feedback/feedback';
 
 /**
  * Các chuyến đi người dùng đã thích (cập nhật theo thời gian thực) và hàm thích/bỏ thích.
@@ -31,7 +31,7 @@ export function useTripLikes() {
         await setTripLiked(uid, tripId, !likedIds.has(tripId));
         return true;
       } catch (error) {
-        Alert.alert('Không thực hiện được', getFirestoreErrorMessage(error));
+        feedback.error('Không thực hiện được', getFirestoreErrorMessage(error));
         return false;
       }
     },

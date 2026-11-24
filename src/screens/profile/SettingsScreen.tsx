@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Linking, ScrollView, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { APP_NAME, APP_VERSION } from '../../constants/app';
@@ -10,6 +10,7 @@ import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Sect } from '../../ui/Sect';
 import { C, S } from '../../ui/tokens';
 import { getAuthErrorMessage } from '../../utils/authErrors';
+import { feedback } from '../../feedback/feedback';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Settings'>;
 
@@ -24,31 +25,34 @@ export function SettingsScreen({ navigation }: Props) {
   const resetPassword = () => {
     if (!user?.email) return;
     const email = user.email;
-    Alert.alert(
-      'Đổi mật khẩu',
-      `VietGo sẽ gửi email hướng dẫn đặt lại mật khẩu tới ${email}.`,
-      [
-        { text: 'Huỷ', style: 'cancel' },
-        {
-          text: 'Gửi email',
-          onPress: async () => {
-            try {
-              await sendPasswordReset(email);
-              Alert.alert('Đã gửi', 'Hãy kiểm tra hộp thư của bạn.');
-            } catch (error) {
-              Alert.alert('Không gửi được', getAuthErrorMessage(error));
-            }
-          },
-        },
-      ],
-    );
+    feedback
+      .confirm({
+        title: 'Đổi mật khẩu',
+        message: `VietGo sẽ gửi email hướng dẫn đặt lại mật khẩu tới ${email}.`,
+        confirmLabel: 'Gửi email',
+      })
+      .then(async isConfirmed => {
+        if (!isConfirmed) return;
+        try {
+          await sendPasswordReset(email);
+          feedback.success('Đã gửi', 'Hãy kiểm tra hộp thư của bạn.');
+        } catch (error) {
+          feedback.error('Không gửi được', getAuthErrorMessage(error));
+        }
+      });
   };
 
   const confirmSignOut = () =>
-    Alert.alert('Đăng xuất?', 'Bạn có thể đăng nhập lại bất cứ lúc nào.', [
-      { text: 'Huỷ', style: 'cancel' },
-      { text: 'Đăng xuất', style: 'destructive', onPress: () => signOut() },
-    ]);
+    feedback
+      .confirm({
+        title: 'Đăng xuất?',
+        message: 'Bạn có thể đăng nhập lại bất cứ lúc nào.',
+        confirmLabel: 'Đăng xuất',
+        destructive: true,
+      })
+      .then(isConfirmed => {
+        if (isConfirmed) signOut();
+      });
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>

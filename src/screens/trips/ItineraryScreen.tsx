@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTripDetail } from '../../hooks/useTripDetail';
@@ -32,6 +32,7 @@ import { StopEditSheet } from './components/StopEditSheet';
 import { DraggableStopList } from './components/DraggableStopList';
 import { TripActionSheet } from './components/TripActionSheet';
 import { TripLoadMessage } from './components/TripLoadMessage';
+import { feedback } from '../../feedback/feedback';
 
 type Props = NativeStackScreenProps<TripsStackParamList, 'Itinerary'>;
 
@@ -56,7 +57,7 @@ export function ItineraryScreen({ navigation, route }: Props) {
     try {
       await saveDay(tripId, day);
     } catch (error) {
-      Alert.alert('Không lưu được', getFirestoreErrorMessage(error));
+      feedback.error('Không lưu được', getFirestoreErrorMessage(error));
     }
   };
 
@@ -93,7 +94,7 @@ export function ItineraryScreen({ navigation, route }: Props) {
     const optimize = () => {
       const next = optimizeStops(stops);
       if (!next) {
-        Alert.alert(
+        feedback.warning(
           'Chưa đủ địa điểm',
           'Cần ít nhất 3 địa điểm trong ngày để tối ưu lộ trình.',
         );
@@ -102,7 +103,7 @@ export function ItineraryScreen({ navigation, route }: Props) {
       const before = dayDistance(stops);
       const after = dayDistance(next);
       setStops(next);
-      Alert.alert(
+      feedback.success(
         'Đã tối ưu lộ trình',
         after < before - 50
           ? `Đã sắp xếp theo đường đi gần nhất: ${formatDistance(

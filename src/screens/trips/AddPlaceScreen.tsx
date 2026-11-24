@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MAX_STOPS_PER_DAY } from '../../constants/trip';
@@ -31,6 +31,7 @@ import { searchHitToStop } from '../../utils/tripStops';
 import { AddPlaceFilters } from './components/AddPlaceFilters';
 import { AddPlaceRow } from './components/AddPlaceRow';
 import { TripLoadMessage } from './components/TripLoadMessage';
+import { feedback } from '../../feedback/feedback';
 
 type Props = NativeStackScreenProps<TripsStackParamList, 'AddPlace'>;
 
@@ -111,7 +112,7 @@ export function AddPlaceScreen({ navigation, route }: Props) {
     if (!day) return;
     const existing = findAdded(hit);
     if (!existing && stops.length >= MAX_STOPS_PER_DAY) {
-      Alert.alert(
+      feedback.warning(
         'Đã đủ địa điểm',
         `Mỗi ngày tối đa ${MAX_STOPS_PER_DAY} địa điểm.`,
       );
@@ -125,7 +126,7 @@ export function AddPlaceScreen({ navigation, route }: Props) {
           : [...stops, searchHitToStop(hit, stops)],
       });
     } catch (error) {
-      Alert.alert('Không lưu được', getFirestoreErrorMessage(error));
+      feedback.error('Không lưu được', getFirestoreErrorMessage(error));
     }
   };
 

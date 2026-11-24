@@ -1,11 +1,12 @@
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
+import { feedback } from '../feedback/feedback';
 
 /** Mở một liên kết bằng app của máy (trình duyệt, bản đồ...); không mở được thì báo cho người dùng. */
 export async function openUrl(url: string) {
   try {
     await Linking.openURL(url);
   } catch {
-    Alert.alert('Không mở được liên kết', url);
+    feedback.error('Không mở được liên kết', url);
   }
 }
 

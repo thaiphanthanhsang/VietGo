@@ -419,6 +419,7 @@ src/
                 (AppText, Button, AnimatedSheet, ProvincePickerModal, ...)
   constants/    Hằng số: tên app, cấu hình HTTP, chuyến đi, nội dung trợ giúp
   context/      React context (AuthContext: trạng thái đăng nhập toàn app)
+  feedback/     Hệ thống thông báo của app: thông báo nhỏ tự biến mất (toast) và hộp thoại xác nhận
   data/         Dữ liệu tĩnh: danh sách tỉnh/thành, ảnh, hình minh hoạ
   hooks/        Hook dùng lại: useAuth, useMyTrips, usePagedPublicTrips,
                 useProvinceAttractions, useKeyboardLift, ...
@@ -444,6 +445,7 @@ firestore.rules Quy tắc bảo mật Firestore
 - **Màn hình không gọi Firebase trực tiếp.** Mọi truy cập dữ liệu đi qua `src/services`.
 - **Logic dùng lại được tách thành hook** trong `src/hooks`.
 - **Mỗi thành phần giao diện một file.**
+- **Báo cho người dùng bằng `feedback`** (`src/feedback`), không dùng `Alert.alert` của hệ thống: `feedback.success/error/warning/info` cho thông báo nhỏ, `feedback.confirm` cho câu hỏi xác nhận.
 - **Màu, khoảng cách, cỡ chữ lấy từ token** trong `src/theme` và `src/ui/tokens`, không viết cứng.
 - Bảng màu chính: xanh teal, kem và san hô; không dùng màu tím.
 - Nút chưa làm thì ghi rõ "sắp có".

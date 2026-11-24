@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { PlaceImage } from '../../../components';
 import { MAX_TIPS, getBudgetLabel } from '../../../constants/trip';
 import { provincePhoto } from '../../../data/provincePhotos';
@@ -19,6 +19,7 @@ import { formatMoney } from '../../../utils/money';
 import { formatTripRange } from '../../../utils/tripDates';
 import { PublishChecklist } from './PublishChecklist';
 import { VisibilityOption } from './VisibilityOption';
+import { feedback } from '../../../feedback/feedback';
 
 type PublishFormProps = {
   trip: Trip;
@@ -70,7 +71,7 @@ export function PublishForm({
 
   const finish = async () => {
     if (isPublic && stopCount === 0) {
-      Alert.alert(
+      feedback.warning(
         'Chưa thể đăng',
         'Cần ít nhất một địa điểm để đăng công khai.',
       );
@@ -84,7 +85,7 @@ export function PublishForm({
       }
       onDone();
     } catch (error) {
-      Alert.alert('Không lưu được', getFirestoreErrorMessage(error));
+      feedback.error('Không lưu được', getFirestoreErrorMessage(error));
     } finally {
       setIsSaving(false);
     }

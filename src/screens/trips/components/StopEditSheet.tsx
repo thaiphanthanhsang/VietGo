@@ -1,12 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Alert,
-  Keyboard,
-  Pressable,
-  ScrollView,
-  TextInput,
-  View,
-} from 'react-native';
+import { Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { AnimatedSheet, PlaceImage } from '../../../components';
 import { photoCredit } from '../../../data/illustrations';
 import type { TripStop } from '../../../types/trip';
@@ -21,6 +14,7 @@ import {
   isValidTime,
   normalizeTime,
 } from '../../../utils/tripStops';
+import { feedback } from '../../../feedback/feedback';
 
 const DURATION_STEP_MIN = 30;
 const MIN_DURATION_MIN = 30;
@@ -79,7 +73,7 @@ export function StopEditSheet({
   const handleSave = () => {
     if (!stop) return;
     if (!isValidTime(time)) {
-      Alert.alert('Giờ chưa hợp lệ', 'Nhập giờ dạng 08:30.');
+      feedback.warning('Giờ chưa hợp lệ', 'Nhập giờ dạng 08:30.');
       return;
     }
     onSave({

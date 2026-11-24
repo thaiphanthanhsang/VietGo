@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { IconName } from '../../components';
 import { getBudgetLabel } from '../../constants/trip';
@@ -32,6 +32,7 @@ import { PlanHero } from './components/PlanHero';
 import { PlanScheduleTab } from './components/PlanScheduleTab';
 import { PlanTabBar, PlanTab } from './components/PlanTabBar';
 import { PlanTipsTab } from './components/PlanTipsTab';
+import { feedback } from '../../feedback/feedback';
 
 type Props = NativeStackScreenProps<CommunityStackParamList, 'PlanDetail'>;
 
@@ -105,13 +106,13 @@ export function PlanDetailScreen({ navigation, route }: Props) {
         trip.id,
         toIsoDate(addDays(new Date(), COPY_LEAD_DAYS)),
       );
-      Alert.alert(
+      feedback.success(
         'Đã thêm vào Chuyến đi của bạn',
         'Bản sao riêng tư, bạn sửa thoải mái mà không ảnh hưởng bản gốc.',
       );
       openInTrips(newId);
     } catch (error) {
-      Alert.alert('Không sao chép được', getFirestoreErrorMessage(error));
+      feedback.error('Không sao chép được', getFirestoreErrorMessage(error));
     } finally {
       setIsCopying(false);
     }
