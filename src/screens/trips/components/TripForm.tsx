@@ -276,7 +276,6 @@ export function TripForm({
 
       <ProvincePickerModal
         visible={sheet === 'province'}
-        height={Math.round(screenHeight * 0.7)}
         selectedId={provinceId}
         onClose={() => setSheet(null)}
         onSelect={selected => {
