@@ -3,6 +3,7 @@ import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardAvoidingRoot } from './src/components/KeyboardAvoidingRoot';
 import { AuthProvider } from './src/context/AuthContext';
+import { FeedbackHost } from './src/feedback/FeedbackHost';
 import { RootNavigator } from './src/navigation/RootNavigator';
 
 export default function App() {
@@ -13,6 +14,7 @@ export default function App() {
         <KeyboardAvoidingRoot>
           <RootNavigator />
         </KeyboardAvoidingRoot>
+        <FeedbackHost />
       </AuthProvider>
     </SafeAreaProvider>
   );

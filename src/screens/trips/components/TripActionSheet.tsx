@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
 import { AnimatedSheet } from '../../../components';
 import { getProvinceById } from '../../../data/provinces';
 import {
@@ -16,6 +16,7 @@ import { C, F, HIT, R, S } from '../../../ui/tokens';
 import { getFirestoreErrorMessage } from '../../../utils/firestoreErrors';
 import { formatTripRange } from '../../../utils/tripDates';
 import { MenuRow } from './MenuRow';
+import { feedback } from '../../../feedback/feedback';
 
 type TripActionSheetProps = {
   /** Chuyến đi đang thao tác; `null` thì đóng bảng. */
@@ -55,7 +56,7 @@ export function TripActionSheet({
       await action();
       then?.();
     } catch (error) {
-      Alert.alert('Không thực hiện được', getFirestoreErrorMessage(error));
+      feedback.error('Không thực hiện được', getFirestoreErrorMessage(error));
     }
   };
 

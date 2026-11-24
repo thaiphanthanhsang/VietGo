@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAuth } from '../../hooks/useAuth';
@@ -16,6 +16,7 @@ import { T } from '../../ui/T';
 import { X } from '../../ui/X';
 import { C, F, S, fieldBox } from '../../ui/tokens';
 import { pickAvatarImage } from '../../utils/pickAvatar';
+import { feedback } from '../../feedback/feedback';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'EditProfile'>;
 
@@ -41,7 +42,7 @@ export function EditProfileScreen({ navigation }: Props) {
     const result = await pickAvatarImage();
     if (result.status === 'picked') setDraftPhoto(result.dataUri);
     else if (result.status === 'error') {
-      Alert.alert('Không chọn được ảnh', result.message);
+      feedback.error('Không chọn được ảnh', result.message);
     }
   };
 
@@ -61,7 +62,7 @@ export function EditProfileScreen({ navigation }: Props) {
       if (trimmed !== (user.displayName ?? '')) {
         await updateDisplayName(trimmed);
       }
-      Alert.alert('Đã lưu', 'Hồ sơ của bạn đã được cập nhật.');
+      feedback.success('Đã lưu', 'Hồ sơ của bạn đã được cập nhật.');
       navigation.goBack();
     } catch {
       setError('Không lưu được, kiểm tra kết nối mạng rồi thử lại.');

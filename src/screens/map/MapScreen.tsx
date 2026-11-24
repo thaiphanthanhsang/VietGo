@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import {
@@ -32,6 +32,7 @@ import { MapActionBar } from './components/MapActionBar';
 import { PinPanel } from './components/PinPanel';
 import { ProvincePanel } from './components/ProvincePanel';
 import { RegionTabs } from './components/RegionTabs';
+import { feedback } from '../../feedback/feedback';
 
 type Props = BottomTabScreenProps<MainTabParamList, 'Map'>;
 
@@ -220,7 +221,7 @@ export function MapScreen({ navigation, route }: Props) {
       showMyLocation(coordinates);
       setLocateRequested(false);
     } else if (locationMessage) {
-      Alert.alert('Không lấy được vị trí', locationMessage);
+      feedback.error('Không lấy được vị trí', locationMessage);
       setLocateRequested(false);
     }
   }, [locateRequested, coordinates, locationMessage]); // eslint-disable-line react-hooks/exhaustive-deps

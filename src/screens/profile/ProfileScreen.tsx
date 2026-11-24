@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 import { useAuth } from '../../hooks/useAuth';
@@ -12,6 +12,7 @@ import { T } from '../../ui/T';
 import { X } from '../../ui/X';
 import { C, F, HIT, R, S } from '../../ui/tokens';
 import { ProfileStat } from './components/ProfileStat';
+import { feedback } from '../../feedback/feedback';
 
 /** Tab "Cá nhân": hồ sơ, số liệu chuyến đi của bạn, lối tắt tới các màn khác và đăng xuất. */
 export function ProfileScreen() {
@@ -25,10 +26,16 @@ export function ProfileScreen() {
   const name = user?.displayName || 'Bạn';
 
   const confirmSignOut = () =>
-    Alert.alert('Đăng xuất?', 'Bạn có thể đăng nhập lại bất cứ lúc nào.', [
-      { text: 'Huỷ', style: 'cancel' },
-      { text: 'Đăng xuất', style: 'destructive', onPress: () => signOut() },
-    ]);
+    feedback
+      .confirm({
+        title: 'Đăng xuất?',
+        message: 'Bạn có thể đăng nhập lại bất cứ lúc nào.',
+        confirmLabel: 'Đăng xuất',
+        destructive: true,
+      })
+      .then(isConfirmed => {
+        if (isConfirmed) signOut();
+      });
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>

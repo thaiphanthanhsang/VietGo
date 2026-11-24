@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AppText,
@@ -21,6 +21,7 @@ import {
   isValidEmail,
   validateLogin,
 } from '../../utils/validation';
+import { feedback } from '../../feedback/feedback';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -58,7 +59,7 @@ export function LoginScreen({ navigation }: Props) {
     }
     try {
       await sendPasswordReset(email);
-      Alert.alert(
+      feedback.success(
         'Đã gửi email',
         'Kiểm tra hộp thư (cả mục thư rác) để đặt lại mật khẩu.',
       );
