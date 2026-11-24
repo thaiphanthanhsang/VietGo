@@ -20,6 +20,7 @@ export type MainTabParamList = {
 
 /** Các màn hình bên trong tab "Chuyến đi" (thanh tab dưới cùng vẫn hiện). */
 export type TripsStackParamList = {
+  AITripPlanner: undefined;
   TripList: undefined;
   /**
    * Tạo chuyến đi mới, hoặc sửa chuyến đã có khi có `tripId`. `provinceId`: điền sẵn điểm đến;
@@ -45,6 +46,7 @@ export type CommunityStackParamList = {
 
 /** Luồng sau khi đăng nhập: các tab chính và những màn hình mở chồng lên trên. */
 export type AppStackParamList = {
+  AIAssistant: undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
   /** `initialFilter`: mở sẵn bộ lọc (ví dụ bấm "Cà phê" ở trang Khám phá). */
   Search: { initialFilter?: SearchFilter } | undefined;

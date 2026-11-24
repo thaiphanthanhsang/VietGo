@@ -13,7 +13,6 @@ import { T } from '../../../ui/T';
 import { C, F, R, S, fieldBox, shadow } from '../../../ui/tokens';
 import {
   addDays,
-  formatDMY,
   formatDaysLabel,
   formatTripRange,
   parseIsoDate,
