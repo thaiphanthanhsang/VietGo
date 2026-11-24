@@ -33,6 +33,8 @@ import { PlanScheduleTab } from './components/PlanScheduleTab';
 import { PlanTabBar, PlanTab } from './components/PlanTabBar';
 import { PlanTipsTab } from './components/PlanTipsTab';
 import { feedback } from '../../feedback/feedback';
+import { ScrollTopButton } from '../../components/ScrollTopButton';
+import { useScrollToTop } from '../../hooks/useScrollToTop';
 
 type Props = NativeStackScreenProps<CommunityStackParamList, 'PlanDetail'>;
 
@@ -41,6 +43,7 @@ const COPY_LEAD_DAYS = 14;
 
 /** Chi tiết một lịch trình cộng đồng: lịch từng ngày, chi phí, kinh nghiệm và nút "Dùng lịch trình này". */
 export function PlanDetailScreen({ navigation, route }: Props) {
+  const scrollTop = useScrollToTop();
   const { tripId } = route.params;
   const state = useTripDetail(tripId);
   const { user } = useAuth();
@@ -143,6 +146,9 @@ export function PlanDetailScreen({ navigation, route }: Props) {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView
+        ref={scrollTop.ref}
+        onScroll={scrollTop.onScroll}
+        scrollEventThrottle={100}
         contentContainerStyle={{ paddingBottom: S.xl }}
         showsVerticalScrollIndicator={false}
       >
@@ -235,6 +241,11 @@ export function PlanDetailScreen({ navigation, route }: Props) {
           {renderTab(trip)}
         </View>
       </ScrollView>
+      <ScrollTopButton
+        visible={scrollTop.isVisible}
+        onPress={scrollTop.scrollToTop}
+        bottom={100}
+      />
 
       <PlanActionBar
         isOwn={isOwn}

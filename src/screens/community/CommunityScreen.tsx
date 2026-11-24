@@ -35,11 +35,14 @@ import {
   ALL_PROVINCES_LABEL,
   CommunityProvinceSheet,
 } from './components/CommunityProvinceSheet';
+import { ScrollTopButton } from '../../components/ScrollTopButton';
+import { useScrollToTop } from '../../hooks/useScrollToTop';
 
 type Props = NativeStackScreenProps<CommunityStackParamList, 'CommunityList'>;
 
 /** Tab "Cộng đồng": lịch trình người khác đăng theo tỉnh, có sắp xếp, tìm kiếm và bộ lọc. */
 export function CommunityScreen({ navigation, route }: Props) {
+  const scrollTop = useScrollToTop();
   const appNavigation = useAppNavigation();
   const { isLiked, toggleLike } = useTripLikes();
 
@@ -178,6 +181,9 @@ export function CommunityScreen({ navigation, route }: Props) {
           </ChipScroll>
         </View>
         <FlatList
+          ref={scrollTop.ref}
+          onScroll={scrollTop.onScroll}
+          scrollEventThrottle={100}
           data={items}
           keyExtractor={trip => trip.id}
           renderItem={({ item: trip }) => (
@@ -238,6 +244,10 @@ export function CommunityScreen({ navigation, route }: Props) {
             paddingBottom: S.lg,
           }}
           showsVerticalScrollIndicator={false}
+        />
+        <ScrollTopButton
+          visible={scrollTop.isVisible}
+          onPress={scrollTop.scrollToTop}
         />
 
         <CommunityProvinceSheet
