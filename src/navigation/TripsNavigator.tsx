@@ -6,6 +6,7 @@ import { TripPublishScreen } from '../screens/trips/TripPublishScreen';
 import { TripEditorScreen } from '../screens/trips/TripEditorScreen';
 import { TripsScreen } from '../screens/trips/TripsScreen';
 import type { TripsStackParamList } from '../types/navigation';
+import { AITripPlannerScreen } from '../screens/ai/AITripPlannerScreen';
 
 const Stack = createNativeStackNavigator<TripsStackParamList>();
 
@@ -14,6 +15,7 @@ export function TripsNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="TripList" component={TripsScreen} />
+      <Stack.Screen name="AITripPlanner" component={AITripPlannerScreen} />
       <Stack.Screen name="TripEditor" component={TripEditorScreen} />
       <Stack.Screen name="Itinerary" component={ItineraryScreen} />
       <Stack.Screen name="AddPlace" component={AddPlaceScreen} />

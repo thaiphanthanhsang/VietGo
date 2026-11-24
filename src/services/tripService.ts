@@ -28,6 +28,9 @@ import {
 import type { QueryConstraint } from '@react-native-firebase/firestore';
 import type { TripCursor } from './publicTripsCache';
 import { clearPublicTripsCache } from './publicTripsCache';
+import type { AITripDraft } from '../types/ai';
+import { validateAITripDraft } from '../utils/aiTripValidation';
+import { withTimeout } from '../utils/withTimeout';
 import type {
   Trip,
   TripDay,
@@ -380,6 +383,48 @@ export function subscribeToTripDays(
 // ---- Ghi ----------------------------------------------------------------
 
 type TripOwner = { uid: string; displayName: string };
+
+/** Giữ ID này khi thử lưu lại sau timeout để không sinh hai chuyến đi. */
+export const newAITripId = () => doc(tripsCollection()).id;
+
+export async function saveAITrip(
+  owner: TripOwner,
+  tripId: string,
+  draft: AITripDraft,
+) {
+  const checked = validateAITripDraft(draft);
+  const stops = checked.days.flatMap(day => day.stops);
+  const batch = writeBatch(db());
+  batch.set(
+    tripDoc(tripId),
+    withoutUndefined({
+      ...checked.input,
+      tips: [
+        `Ước tính chi phí ngoài điểm dừng (ăn uống, lưu trú, di chuyển chưa tính): ${checked.extraCost.toLocaleString(
+          'vi-VN',
+        )} VND/người cho cả chuyến.`,
+        'Địa điểm: Wikidata, © OpenStreetMap contributors · Powered by Geoapify. Kiểm tra giá và giờ mở cửa trước khi đi.',
+      ],
+      ownerId: owner.uid,
+      ownerName: owner.displayName,
+      visibility: 'private',
+      completed: false,
+      stopCount: stops.length,
+      previewPhotos: stops.slice(0, MAX_PREVIEW_PHOTOS).map(stop => stop.photo),
+      sourceTripId: null,
+      likeCount: 0,
+      saveCount: 0,
+      postedAt: null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    }),
+  );
+  checked.days.forEach(day =>
+    batch.set(dayDoc(tripId, day.dayNumber), withoutUndefined(day)),
+  );
+  await withTimeout(batch.commit(), 15000, 'timeout');
+  return tripId;
+}
 
 /**
  * Tạo chuyến đi mới (riêng tư) cùng các ngày trống. Trả về mã chuyến đi.

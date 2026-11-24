@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AppText,
+  Button,
   CategoryPill,
   Icon,
   SearchBarButton,
@@ -85,6 +86,13 @@ export function DiscoverScreen() {
               />
             </View>
 
+            <Button
+              label="Hỏi VietGo AI"
+              variant="outline"
+              onPress={() => navigation.navigate('AIAssistant')}
+              style={styles.aiButton}
+            />
+
             <SectionHeader
               title="Gợi ý gần bạn"
               linkLabel="Xem bản đồ"
@@ -128,4 +136,5 @@ const styles = StyleSheet.create({
     minHeight: 22,
   },
   pills: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+  aiButton: { marginTop: spacing.md },
 });

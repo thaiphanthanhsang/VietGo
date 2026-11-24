@@ -410,6 +410,47 @@ npm run ios
 
 ---
 
+### Build và chạy bằng PowerShell trên Windows
+
+1. Chuẩn bị `android/app/google-services.json` của ứng dụng Firebase Android có
+   package name `com.vietgo.app`. File `.env` chỉ cung cấp các biến cho
+   `react-native-config`, không thay thế file cấu hình Firebase này.
+   Nếu build báo `:app:processDebugGoogleServices` / `File google-services.json is missing`,
+   cần bổ sung file thật của dự án Firebase trước khi build tiếp.
+2. Trong thư mục gốc, kiểm tra TypeScript bằng `npx.cmd tsc --noEmit`.
+   Dùng đuôi `.cmd` để tránh lỗi PowerShell chặn `npm.ps1` / `npx.ps1`;
+   không cần thay đổi Execution Policy.
+3. Build APK debug, không mở ứng dụng hay Metro:
+
+   ```powershell
+   cd D:\Mobile\VietGo\android
+   .\gradlew.bat :app:assembleDebug --console=plain --no-daemon
+   ```
+
+   APK được tạo tại `android/app/build/outputs/apk/debug/app-debug.apk`.
+   `--no-daemon` giúp tiến trình Gradle dành cho lần build này tự dừng khi hoàn tất.
+   Không bỏ qua `processDebugGoogleServices` khi build bản dùng để chạy ứng dụng.
+4. Để tự chạy, mở giả lập hoặc kết nối điện thoại, sau đó dùng hai terminal tại
+   thư mục gốc dự án:
+
+   ```powershell
+   # Terminal 1: Metro (giữ terminal này mở)
+   npm.cmd start
+   ```
+
+   ```powershell
+   # Terminal 2: build, cài đặt và mở ứng dụng
+   npm.cmd run android -- --no-packager
+   ```
+
+   Khi muốn dừng Metro, nhấn `Ctrl+C` ở terminal 1.
+
+Nếu gặp `Unable to delete directory` tại `build/intermediates/cxx` và log
+`configure_stdout.txt` / `configure_stderr.txt` đang bị khóa, dừng lệnh
+`run-android` hoặc build Gradle đang chạy ở terminal khác bằng `Ctrl+C`.
+Chỉ chạy một lệnh build tại một thời điểm, sau đó chạy lại `assembleDebug`.
+Không cần xóa toàn bộ cache hay cài lại dependencies cho lỗi khóa file này.
+
 ## Cấu trúc thư mục
 
 ```
@@ -504,3 +545,90 @@ firestore.rules Quy tắc bảo mật Firestore
 - Điểm du lịch và mô tả: Wikidata (CC0).
 - Ảnh tỉnh và ảnh minh hoạ: Wikimedia Commons, kèm tác giả và giấy phép của từng ảnh.
 - Nền bản đồ: OpenFreeMap và MapLibre.
+
+## Firebase AI Logic: cấu hình và vận hành
+
+### Phiên bản và Free Tier
+
+- Tất cả `@react-native-firebase/{app,auth,firestore,perf,ai,app-check}` được ghim **27.1.0**, đúng peer dependency `app: 27.1.0`; `npm.cmd ls` không báo xung đột.
+- Model mặc định tập trung trong `src/constants/ai.ts`: **`gemini-3.5-flash-lite`**. Đã đối chiếu [danh sách Firebase AI Logic](https://firebase.google.com/docs/ai-logic/models), [bảng giá Gemini Developer API](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite) và source/type của SDK cài tại máy ngày 24/11/2026. Model được liệt kê hỗ trợ và có Free Tier cho input/output; quota thực tế còn tùy dự án, khu vực và thời điểm.
+- Dùng `GoogleAIBackend`, không dùng Vertex/Agent Platform, Cloud Functions, backend riêng hay công cụ Google Search/Maps. Không bật billing hoặc tự chuyển model khi lỗi.
+- Giữ Firebase **Spark**. Không liên kết Cloud Billing để thử tính năng. Hết quota thì chờ hạn mức được cấp lại; Free Tier không đảm bảo số yêu cầu cố định. Nếu dự án đã có billing từ trước, chủ dự án phải tự kiểm tra chính sách chi phí.
+- Không thêm Gemini API key vào `.env` hoặc ứng dụng. Key Gemini do quy trình Firebase AI Logic quản lý phía proxy. `google-services.json` là cấu hình ứng dụng Firebase hiện có, không phải chỗ để thêm Gemini key.
+- Tài liệu API dùng để đối chiếu: [RNFirebase AI Logic](https://rnfirebase.io/ai/usage), [RNFirebase App Check](https://rnfirebase.io/app-check/usage), [Firebase AI pricing](https://firebase.google.com/docs/ai-logic/pricing). Không cấu hình temperature/topK/topP cho model này. SDK dùng `startChat().sendMessageStream()`, `Schema.object/array/string/enumString/integer` và `responseMimeType: application/json`.
+
+### Các bước cần làm thủ công trên Console
+
+1. Mở đúng dự án Firebase tương ứng `android/app/google-services.json`, xác nhận đang dùng Spark. Vào **Firebase AI Logic → Get started**, chọn **Gemini Developer API**; hoàn tất bật API và chấp nhận điều khoản theo hướng dẫn. Không chọn luồng nâng cấp Blaze. Nếu Console yêu cầu billing cho lựa chọn khác, quay lại Gemini Developer API/model Free Tier.
+2. Trong **App Check**, đăng ký ứng dụng Android `com.vietgo.app` với **Play Integrity**. Thêm SHA-256 của chứng thư ký đúng bản phát hành (kể cả chứng thư Play App Signing nếu phân phối qua Play). Liên kết đúng cloud project theo hướng dẫn Console. Kiểm tra điều kiện nhận diện ứng dụng/thiết bị cho kênh phân phối; bản sideload không đương nhiên đạt điều kiện như bản qua Play.
+3. Khi phát triển, code chọn `debug` theo `__DEV__`. Tự chạy app, bấm gửi AI một lần để SDK tạo debug token. Xem token trong Android Logcat, ví dụ `adb logcat -s DebugAppCheckProvider`, rồi thêm vào **App Check → ứng dụng Android → Manage debug tokens**. Token là bí mật: không đưa vào Git, README, `.env` chia sẻ hay ảnh chụp công khai. Thử gửi lại sau khi đăng ký. Không cần Gemini API key.
+4. Kiểm tra metrics App Check rồi bật/xác nhận **enforcement cho Firebase AI Logic**. Không tắt enforcement để né lỗi. Nếu muốn enforce thêm Firestore/Auth, cần khởi tạo App Check sớm ở luồng khởi động và kiểm thử tất cả luồng hiện có trước; triển khai này xác minh token trước mỗi yêu cầu AI.
+5. **Firestore → Rules**: Publish toàn bộ `firestore.rules` mới. `users/{uid}/aiChats` và `turns` chỉ chính uid được truy cập, giới hạn kích thước trường, timestamp do server cấp. Quy tắc `days` dùng `getAfter` khi tạo/cập nhật để batch AI ghi cha và ngày nguyên tử; xóa vẫn kiểm tra cha hiện tại. Không cần composite index mới cho lịch sử AI (chỉ `orderBy(updatedAt)` hoặc `orderBy(createdAt)` dưới đường dẫn uid/chat).
+6. Kiểm tra model và quota trong Firebase AI Logic / Google AI Studio của cùng dự án. Thử một câu hỏi ngắn và một lịch trình 1 ngày. Nếu model trả 404 hoặc 429, kiểm tra quyền/quota/model; ứng dụng không tự nâng cấp gói hay chuyển sang model tính phí.
+7. **Performance → Custom traces**: sau khi có lượt gọi thật, kiểm tra `ai_assistant_response`, `ai_trip_generation`, `result=ok/error` và `source`. Trace không ghi prompt, câu trả lời, uid hoặc email. Dữ liệu Performance có thể xuất hiện chậm.
+
+Khi phát hành Android, phải cấu hình keystore phát hành thật thay cấu hình ký debug đang có sẵn trong dự án. Bundle release chọn `playIntegrity`, không chứa debug token. iOS dùng `appAttestWithDeviceCheckFallback` khi release; cần tự cấu hình Firebase iOS/App Attest và chạy CocoaPods trên macOS. Chưa kiểm thử iOS.
+
+### Luồng AI Assistant
+
+Khám phá → **Hỏi VietGo AI về chuyến đi** → nhập câu hỏi → xác minh App Check → Gemini streaming → Markdown → lưu cặp hội thoại và metadata bằng `writeBatch`.
+
+- Tối đa 2.000 ký tự/câu hỏi, 2.048 output tokens, 16.000 ký tự câu trả lời; timeout toàn thao tác AI 90 giây. Gửi ngữ cảnh tối đa 6 cặp gần nhất và 12.000 ký tự, luôn giữ trọn cặp user/model. Lượt quá dài có thể không còn nằm trong ngữ cảnh lần sau.
+- Lịch sử nằm ở `users/{uid}/aiChats/{chatId}/turns/{turnId}`, không gửi hồ sơ Auth, email, GPS hay chuyến đi khác cho AI. Chat là văn bản người dùng chủ động nhập. Free Tier có chính sách sử dụng nội dung theo điều khoản nhà cung cấp; tránh nhập dữ liệu nhạy cảm.
+- Lịch sử phân trang 20 hội thoại/lần và 20 cặp/lần; có nút tải cũ hơn. Hội thoại mới chỉ được tạo trên Firestore sau câu trả lời hoàn tất đầu tiên. Phản hồi dang dở/lỗi không đưa vào ngữ cảnh hoặc lịch sử thành công.
+- Khóa bằng ref ngay khi gửi để chặn nhấn liên tiếp. Rời màn hình/hủy đăng nhập hủy request, bỏ kết quả muộn. Nếu AI thành công nhưng lưu lỗi, **Thử lại** chỉ ghi lại cùng ID, không tốn thêm lượt gọi Gemini. Timeout ghi Firestore không đồng nghĩa chắc chắn ghi thất bại; bản ghi có thể đồng bộ khi có mạng lại.
+- Markdown không tự tải ảnh hoặc mở URL do AI sinh. Có loading, lỗi mạng/quota/App Check/phản hồi rỗng và nút thử lại. AI tư vấn không có dữ liệu thời gian thực; kiểm tra giá/giờ mở cửa trước khi đi.
+
+### Luồng AI Trip Planner
+
+Chuyến đi → **Tạo chuyến đi bằng AI** → chọn tỉnh, ngày đi, 1–7 ngày, 1–30 người, ngân sách cả chuyến mỗi người, sở thích → tải địa điểm → Gemini JSON → kiểm tra → xem trước/chỉnh sửa → **Xác nhận lưu chuyến đi riêng tư** → màn Lịch trình hiện có.
+
+- Tái sử dụng `attractionsNear` (cache `provinceAttractions`, Wikidata, Geoapify) và `placesPoolAround` cho quán ăn/cà phê. Tập nguồn tối đa 40 địa điểm, bỏ trùng, tọa độ không hợp lệ hoặc cách tâm tỉnh hơn 30 km. Đây là vùng quanh tâm tham chiếu, không phải toàn địa giới tỉnh; không dùng `city` đại diện để giả định tọa độ thành phố khác. Nếu không đủ nguồn thì báo lỗi, không sinh địa điểm thay thế.
+- Schema trả `title`, `extraCost`, `days[{dayNumber,theme,stops[{placeId,time,durationMin,cost}]}]`. Tất cả trường bắt buộc; `placeId` dùng enum danh sách nguồn. `extraCost` gồm ăn uống/lưu trú/di chuyển chưa tính trong các điểm dừng, theo **mỗi người cho cả chuyến**.
+- Validator độc lập kiểm tra kiểu, trường ngoài schema, số ngày, ngày đi có thật và không ở quá khứ, ID, không trùng địa điểm, giờ HH:MM, thời lượng 30–600 phút, không chồng giờ/qua nửa đêm, ít nhất 15 phút giữa điểm dừng, số nguyên không âm, tổng `cost + extraCost <= budgetPerPerson`. Khoảng di chuyển là gợi ý, không thay thế định tuyến giao thông thật.
+- Tên/ảnh/tọa độ/loại lấy lại từ tập nguồn, không lấy từ model. Không có trường số sao/đánh giá. Ngân sách hợp lệ 1–100.000.000 VND/người. Tối đa 5 điểm/ngày; kiểm tra lại sau chỉnh sửa và trước lưu.
+- Bản xem trước sửa tên/chủ đề/giờ/thời lượng/chi phí, bỏ hoặc thêm điểm từ tập nguồn. Có tổng ước tính mỗi người và cả nhóm, cảnh báo vượt ngân sách. Chi phí ngoài điểm dừng lưu vào `tips`; chi phí từng điểm lưu `TripStop.cost` và nhãn ước tính trong `note`/`description`.
+- `tripService.saveAITrip` dùng một `writeBatch` cho `Trip` và toàn bộ `TripDay`, giữ ID khi retry, `visibility=private`, `postedAt=null`. Không tự mở bước đăng công khai. Sau lưu dùng các màn sửa chuyến đi/lịch trình có sẵn.
+
+### Expo Go riêng
+
+Không tìm thấy thư mục `VietGo_Expo` trong workspace và các thư mục dự án đã kiểm tra; chưa chỉnh hoặc chạy bản Expo thực tế. Hai tính năng AI native **không hỗ trợ Expo Go**.
+
+Khi đồng bộ UI mới sang dự án Expo, chép `src/screens/ai/AIUnavailableScreen.tsx` và `compat/expo/aiResolver.js`, rồi bọc cấu hình Metro **của dự án Expo riêng** (không áp dụng cho bản CLI):
+
+```js
+const { getDefaultConfig } = require('expo/metro-config');
+const { withVietGoAIFallback } = require('./compat/expo/aiResolver');
+const config = getDefaultConfig(__dirname);
+// Giữ các cấu hình/adapter Firebase JS SDK hiện có của bản Expo ở đây.
+module.exports = withVietGoAIFallback(config, __dirname);
+```
+
+Resolver thay hai entry màn AI ngay lúc phân giải module bằng màn thông báo hạn chế, nên không đi vào hook/service native của AI. Không chỉ dùng `if (Expo)` trong JSX vì static import vẫn có thể gây lỗi. Không sao chép đè `tripService.ts` native lên adapter Firebase JS SDK riêng của Expo. Đã kiểm thử resolver, chưa kiểm thử bundle/thiết bị Expo thực tế.
+
+### Kết quả kiểm tra và checklist chạy thật
+
+Kiểm tra tại máy ngày 24/11/2026:
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| `npx.cmd tsc --noEmit` | Qua |
+| `npm.cmd run lint` | Qua, 0 lỗi; 273 cảnh báo hiện có chủ yếu inline style |
+| `npx.cmd jest --runInBand` | 48 ca qua, 3 suite; fixtures/mocks chỉ nằm trong tests |
+| `gradlew.bat :app:assembleDebug --console=plain --no-daemon` | BUILD SUCCESSFUL; không bỏ qua Google Services hoặc bước kiểm tra nào |
+| Bundle Android bằng `react-native bundle --dev false` | Qua; dùng bundler một lần, không khởi động Metro dev server hoặc ứng dụng |
+| Gọi Gemini, App Check token thật, Firestore rules trên emulator/máy chủ | **Chưa kiểm thử**; cần cấu hình Console và chạy thiết bị |
+| iOS / Expo Go thực tế | **Chưa kiểm thử** |
+
+APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Build còn cảnh báo Gradle/API deprecated từ thư viện. Bundle có cảnh báo `web-streams-polyfill` exports của dependency SDK; Metro phân giải file fallback thành công, không sửa hoặc vô hiệu hóa kiểm tra dependency.
+
+Sau cấu hình, tự kiểm tra:
+
+1. Debug token đã đăng ký: chat hai lượt, quan sát streaming, đóng/mở lại lịch sử, tạo chat mới. Dùng tài khoản khác kiểm tra không thấy/không đọc được đường dẫn lịch sử của tài khoản cũ.
+2. Chưa đăng ký token hoặc token bị thu hồi: AI phải báo App Check, không có câu trả lời giả. Bản release qua kênh Play đã cấu hình phải lấy token Play Integrity.
+3. Mất mạng trước/trong stream và lúc lưu: không lưu phản hồi dở, thử lại không nhân đôi lượt/chuyến đi. Nhấn gửi/lưu liên tục chỉ tạo một thao tác đang chạy. Rời màn hình trong lúc gọi không hiện dữ liệu muộn.
+4. Hết quota/404 model/403 API chưa bật: hiện thông báo tương ứng, không tự bật billing hoặc tự gọi lại vô hạn.
+5. Planner 1 và 7 ngày: đủ ngày, tất cả ID thuộc tập nguồn, tổng không vượt ngân sách; sửa giờ sai/vượt ngân sách phải bị chặn. Xác nhận lưu xong vẫn riêng tư; Cộng đồng không có chuyến mới.
+6. Kiểm tra Rules bằng Rules Playground/emulator: uid A đọc/ghi chat A được; uid B và chưa đăng nhập bị từ chối; trường thừa/quá dài/timestamp tự đặt bị từ chối; batch tạo Trip + days được phép cho chủ và bị chặn cho người khác.
+
+Chỉ sau các bước này mới có thể xác nhận hai tính năng hoạt động đầu cuối với dự án Firebase của bạn.

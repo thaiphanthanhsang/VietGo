@@ -20,7 +20,7 @@ export function RootNavigator() {
 
   return (
     <NavigationContainer>
-      {user ? <AppNavigator /> : <AuthNavigator />}
+      {user ? <AppNavigator key={user.uid} /> : <AuthNavigator />}
     </NavigationContainer>
   );
 }
