@@ -9,6 +9,7 @@ import { useMyTrips } from '../../hooks/useMyTrips';
 import type { TripsStackParamList } from '../../types/navigation';
 import type { Trip } from '../../types/trip';
 import { Empty } from '../../ui/Empty';
+import { Btn } from '../../ui/Btn';
 import { Ic } from '../../ui/Ic';
 import { T } from '../../ui/T';
 import { X } from '../../ui/X';
@@ -124,6 +125,13 @@ export function TripsScreen() {
             Chuyến đi của tôi
           </T>
           <TripFilterBar value={filter} onChange={setFilter} />
+          <Btn
+            label="Tạo chuyến đi bằng AI"
+            icon="sparkles"
+            light
+            style={{ marginTop: S.md }}
+            onPress={() => navigation.navigate('AITripPlanner')}
+          />
           <View style={{ marginTop: S.md }}>{renderList()}</View>
         </ScrollView>
 

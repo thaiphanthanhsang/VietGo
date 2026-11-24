@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AppText,
+  Button,
   CategoryPill,
   Icon,
   SearchBarButton,
@@ -23,10 +24,7 @@ export function DiscoverScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: spacing.lg },
-        ]}
+        contentContainerStyle={[styles.content, { paddingBottom: spacing.lg }]}
         showsVerticalScrollIndicator={false}
       >
         <DiscoverHeader
@@ -78,6 +76,12 @@ export function DiscoverScreen() {
             />
           </View>
 
+          <Button
+            label="Hỏi VietGo AI về chuyến đi"
+            variant="outline"
+            style={{ marginTop: spacing.lg }}
+            onPress={() => navigation.navigate('AIAssistant')}
+          />
           <SectionHeader
             title="Gợi ý gần bạn"
             linkLabel="Xem bản đồ"

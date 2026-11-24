@@ -11,6 +11,7 @@ import { SearchScreen } from '../screens/search/SearchScreen';
 import { CommunityStatsScreen } from '../screens/stats/CommunityStatsScreen';
 import type { AppStackParamList } from '../types/navigation';
 import { MainTabNavigator } from './MainTabNavigator';
+import { AIAssistantScreen } from '../screens/ai/AIAssistantScreen';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
 
@@ -19,6 +20,7 @@ export function AppNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+      <Stack.Screen name="AIAssistant" component={AIAssistantScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
       <Stack.Screen name="NearbyMap" component={NearbyMapScreen} />
       <Stack.Screen name="ProvinceDetail" component={ProvinceDetailScreen} />
