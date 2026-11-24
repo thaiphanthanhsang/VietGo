@@ -1,13 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Keyboard,
-  Pressable,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Pressable, View, useWindowDimensions } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsKeyboardOpen } from '../components/KeyboardAvoidingRoot';
 import { T } from '../ui/T';
 import { C, shadow } from '../ui/tokens';
 import { TAB_BAR_HEIGHT } from './tabBarLayout';
@@ -22,24 +17,6 @@ const BAR_COLOR = '#FFFFFF';
 const BAR_STROKE = 'rgba(15,23,42,0.10)';
 const INACTIVE_COLOR = '#5B6B73';
 
-/** `true` khi bàn phím đang mở: thanh tab ẩn đi để không chiếm chỗ của form. */
-function useKeyboardVisible() {
-  const [isVisible, setIsVisible] = useState(false);
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () =>
-      setIsVisible(true),
-    );
-    const hide = Keyboard.addListener('keyboardDidHide', () =>
-      setIsVisible(false),
-    );
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return isVisible;
-}
-
 /**
  * Thanh tab sát đáy, nền trắng. Tab đang chọn là nút tròn teal viền trắng nhô lên nhẹ khỏi mép trên,
  * nút trượt tới tab mới khi chuyển tab. Tab còn lại hiện icon viền và nhãn xám.
@@ -52,7 +29,8 @@ export function FloatingTabBar({
 }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const isKeyboardVisible = useKeyboardVisible();
+  // Thanh tab ẩn khi bàn phím mở; dùng chung trạng thái với khung gốc để hai bên đổi cùng một nhịp.
+  const isKeyboardVisible = useIsKeyboardOpen();
 
   const tabWidth = width / state.routes.length;
   const targetX = tabWidth * (state.index + 0.5);

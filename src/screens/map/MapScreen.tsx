@@ -345,7 +345,7 @@ export function MapScreen({ navigation, route }: Props) {
 
       <ProvincePickerModal
         visible={isPickerOpen}
-        height={Math.round(screenHeight * 0.7)}
+        extendsUnderStatusBar
         onClose={() => setIsPickerOpen(false)}
         onSelect={selectProvince}
       />
