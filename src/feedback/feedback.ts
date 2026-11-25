@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 
 /** Loại thông báo; quyết định biểu tượng và màu. */
-export type FeedbackType = 'success' | 'error' | 'warning' | 'info';
+export type FeedbackType = 'success' | 'error' | 'warning' | 'info' | 'like';
 
 /** Thông báo nhỏ tự biến mất (không chặn thao tác). */
 export type ToastOptions = {
@@ -91,6 +91,9 @@ export const feedback = {
     toast({ type: 'warning', title, message, duration: 4000 }),
   info: (title: string, message?: string) =>
     toast({ type: 'info', title, message }),
+  /** Có người thích lịch trình của bạn: tim màu san hô, hiện lâu hơn một chút để kịp đọc tên. */
+  like: (title: string, message?: string) =>
+    toast({ type: 'like', title, message, duration: 4000 }),
   dialog,
   confirm: (options: ConfirmOptions) =>
     new Promise<boolean>(resolve => {

@@ -18,8 +18,11 @@ export const BANNER_OVERLAP = 24;
  */
 export function DiscoverHeader({
   onNotificationsPress,
+  unreadCount = 0,
 }: {
   onNotificationsPress: () => void;
+  /** Số thông báo chưa đọc; lớn hơn 0 thì hiện chấm đỏ trên chuông. */
+  unreadCount?: number;
 }) {
   const { width } = useWindowDimensions();
   const frameHeight = width / FRAME_RATIO;
@@ -40,9 +43,18 @@ export function DiscoverHeader({
       <View style={styles.bell}>
         <IconButton
           icon="notifications-outline"
-          label="Thông báo"
+          label={
+            unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'
+          }
           onPress={onNotificationsPress}
         />
+        {unreadCount > 0 ? (
+          <View pointerEvents="none" style={styles.badge}>
+            <AppText bold size={10} color={colors.white}>
+              {unreadCount > 9 ? '9+' : String(unreadCount)}
+            </AppText>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.text}>
@@ -59,6 +71,20 @@ export function DiscoverHeader({
 
 const styles = StyleSheet.create({
   image: { position: 'absolute', left: 0, top: 0 },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
+    backgroundColor: colors.coral,
+    borderWidth: 2,
+    borderColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bell: { position: 'absolute', top: spacing.md, right: spacing.gutter },
   text: {
     position: 'absolute',

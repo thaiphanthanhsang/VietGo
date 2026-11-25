@@ -16,4 +16,5 @@ export const FEEDBACK_STYLE: Record<FeedbackType, FeedbackStyle> = {
   error: { icon: 'alert-circle', color: C.coral, soft: '#FFEDEA' },
   warning: { icon: 'warning', color: C.orange, soft: '#FFF3E2' },
   info: { icon: 'information-circle', color: C.navy, soft: C.aqua },
+  like: { icon: 'heart', color: C.coral, soft: '#FFEDEA' },
 };

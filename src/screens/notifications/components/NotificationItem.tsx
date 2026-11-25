@@ -11,6 +11,8 @@ type NotificationItemProps = {
   tint: string;
   title: string;
   detail: string;
+  /** Thông báo chưa đọc: hiện chấm xanh bên phải. */
+  isUnread?: boolean;
   onPress: () => void;
 };
 
@@ -20,6 +22,7 @@ export function NotificationItem({
   tint,
   title,
   detail,
+  isUnread = false,
   onPress,
 }: NotificationItemProps) {
   return (
@@ -33,6 +36,9 @@ export function NotificationItem({
         paddingVertical: S.md,
         borderBottomWidth: 1,
         borderColor: C.line,
+        backgroundColor: isUnread ? C.primarySoft : 'transparent',
+        paddingHorizontal: isUnread ? S.sm : 0,
+        borderRadius: isUnread ? 14 : 0,
       }}
     >
       <View
@@ -55,7 +61,19 @@ export function NotificationItem({
           {detail}
         </T>
       </View>
-      <Ic name="chevron-forward" size={17} color={C.muted} />
+      {isUnread ? (
+        <View
+          accessibilityLabel="Chưa đọc"
+          style={{
+            width: 10,
+            height: 10,
+            borderRadius: 5,
+            backgroundColor: C.primary,
+          }}
+        />
+      ) : (
+        <Ic name="chevron-forward" size={17} color={C.muted} />
+      )}
     </Pressable>
   );
 }

@@ -28,14 +28,19 @@ export function useTripLikes() {
     async (tripId: string) => {
       if (!uid) return false;
       try {
-        await setTripLiked(uid, tripId, !likedIds.has(tripId));
+        await setTripLiked(
+          uid,
+          tripId,
+          !likedIds.has(tripId),
+          user?.displayName || 'Một người dùng',
+        );
         return true;
       } catch (error) {
         feedback.error('Không thực hiện được', getFirestoreErrorMessage(error));
         return false;
       }
     },
-    [uid, likedIds],
+    [uid, likedIds, user?.displayName],
   );
 
   return { isLiked, toggleLike };

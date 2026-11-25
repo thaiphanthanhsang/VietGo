@@ -26,6 +26,7 @@ import {
   writeBatch,
 } from '@react-native-firebase/firestore';
 import type { QueryConstraint } from '@react-native-firebase/firestore';
+import { likeNotificationRef } from './notificationService';
 import type { TripCursor } from './publicTripsCache';
 import { clearPublicTripsCache } from './publicTripsCache';
 import type { AITripDraft } from '../types/ai';
@@ -285,19 +286,39 @@ export function subscribeToMyLikes(
 }
 
 /**
- * Thích hoặc bỏ thích một chuyến đi công khai. Ghi nhớ trong `users/{uid}/likes`
- * và tăng/giảm `likeCount` của chuyến đi trong cùng một lần ghi.
+ * Thích hoặc bỏ thích một chuyến đi công khai. Ghi nhớ trong `users/{uid}/likes`,
+ * tăng/giảm `likeCount` của chuyến đi và gửi (hoặc rút lại) thông báo cho chủ chuyến đi,
+ * tất cả trong cùng một lần ghi. Thích lịch trình của chính mình thì không gửi thông báo.
  */
 export async function setTripLiked(
   uid: string,
   tripId: string,
   liked: boolean,
+  actorName = 'Một người dùng',
 ) {
   const likeRef = doc(db(), 'users', uid, 'likes', tripId);
+  const trip = await getDoc(tripDoc(tripId));
+  const ownerId = trip.exists() ? (trip.data()?.ownerId as string) : null;
   const batch = writeBatch(db());
   if (liked) batch.set(likeRef, { createdAt: serverTimestamp() });
   else batch.delete(likeRef);
   batch.update(tripDoc(tripId), { likeCount: increment(liked ? 1 : -1) });
+  if (ownerId && ownerId !== uid) {
+    const notification = likeNotificationRef(ownerId, tripId, uid);
+    if (liked) {
+      batch.set(notification, {
+        type: 'like',
+        tripId,
+        tripTitle: String(trip.data()?.title ?? '').slice(0, 200),
+        actorId: uid,
+        actorName: actorName.slice(0, 100),
+        createdAt: serverTimestamp(),
+        read: false,
+      });
+    } else {
+      batch.delete(notification);
+    }
+  }
   await batch.commit();
 }
 

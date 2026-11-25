@@ -10,6 +10,7 @@ import {
   SectionHeader,
 } from '../../components';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
+import { useNotifications } from '../../hooks/useNotifications';
 import { colors, fontSize, spacing } from '../../theme';
 import { BANNER_OVERLAP, DiscoverHeader } from './components/DiscoverHeader';
 import { NearbySection } from './components/NearbySection';
@@ -21,6 +22,7 @@ import { useScrollToTop } from '../../hooks/useScrollToTop';
 // tạm báo "sắp có" thay vì để nút không phản hồi.
 export function DiscoverScreen() {
   const scrollTop = useScrollToTop();
+  const { unreadCount } = useNotifications();
   const navigation = useAppNavigation();
   const openMap = () => navigation.navigate('MainTabs', { screen: 'Map' });
 
@@ -38,6 +40,7 @@ export function DiscoverScreen() {
           showsVerticalScrollIndicator={false}
         >
           <DiscoverHeader
+            unreadCount={unreadCount}
             onNotificationsPress={() => navigation.navigate('Notifications')}
           />
 
@@ -86,12 +89,12 @@ export function DiscoverScreen() {
               />
             </View>
 
-            <Button
+            {/* <Button
               label="Hỏi VietGo AI"
               variant="outline"
               onPress={() => navigation.navigate('AIAssistant')}
               style={styles.aiButton}
-            />
+            /> */}
 
             <SectionHeader
               title="Gợi ý gần bạn"
