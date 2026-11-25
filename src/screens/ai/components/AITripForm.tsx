@@ -28,6 +28,7 @@ import { ChipScroll } from '../../../ui/ChipScroll';
 import { SelectBox } from '../../trips/components/SelectBox';
 import { TripDatesSheet } from '../../trips/components/TripDatesSheet';
 import { AIThinking } from './AIThinking';
+import { ChatbotMascot } from './ChatbotMascot';
 import { PeopleStepper } from '../../trips/components/PeopleStepper';
 import { PurposeChips } from '../../trips/components/PurposeChips';
 
@@ -156,7 +157,14 @@ export function AITripForm({ busy, error, onSubmit, initialRequest }: Props) {
             }
           />
         </View>
-        {error ? <T color={C.red}>{error}</T> : null}
+        {error ? (
+          <View style={styles.errorRow}>
+            <ChatbotMascot state="sorry" size={64} />
+            <T color={C.red} style={styles.errorText}>
+              {error}
+            </T>
+          </View>
+        ) : null}
         <Btn
           label={
             busy
@@ -197,6 +205,8 @@ export function AITripForm({ busy, error, onSubmit, initialRequest }: Props) {
   );
 }
 const styles = StyleSheet.create({
+  errorRow: { flexDirection: 'row', alignItems: 'center', gap: S.md },
+  errorText: { flex: 1 },
   content: { padding: S.gutter, gap: S.lg },
   note: { marginTop: S.sm },
   budget: { ...fieldBox, marginTop: S.md },

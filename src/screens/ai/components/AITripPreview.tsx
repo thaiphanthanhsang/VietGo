@@ -12,6 +12,7 @@ import { ChipScroll } from '../../../ui/ChipScroll';
 import { T } from '../../../ui/T';
 import { C, F, R, S } from '../../../ui/tokens';
 import { StopRow } from '../../trips/components/StopRow';
+import { ChatbotMascot } from './ChatbotMascot';
 import { Ic } from '../../../ui/Ic';
 import { formatMoney } from '../../../utils/money';
 import { formatTripRange } from '../../../utils/tripDates';
@@ -52,6 +53,12 @@ export function AITripPreview({ draft, disabled, onChange }: Props) {
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.content}
     >
+      <View style={styles.hero}>
+        <ChatbotMascot state="happy" size={72} />
+        <T bold color={C.primary} style={styles.heroText}>
+          Xong rồi! Xem lại lịch trình rồi lưu nhé.
+        </T>
+      </View>
       <T bold size={F.h1} color={C.navy}>
         {draft.input.title}
       </T>
@@ -298,6 +305,8 @@ export function AITripPreview({ draft, disabled, onChange }: Props) {
 }
 const styles = StyleSheet.create({
   content: { padding: S.gutter, gap: S.md },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: S.md },
+  heroText: { flex: 1 },
   card: { padding: S.md, gap: S.sm },
   fields: { gap: S.sm },
   editor: { padding: S.lg, gap: S.sm, marginBottom: S.lg },

@@ -29,7 +29,15 @@ import { Ic } from '../../../ui/Ic';
 import { T } from '../../../ui/T';
 import { C, F, HIT, R, S, shadow } from '../../../ui/tokens';
 import { ChatbotMascot } from './ChatbotMascot';
+import { SpeechBubble } from './SpeechBubble';
 import { useMascotSuppressed } from '../../../hooks/useMascotSuppression';
+
+const SPEECH_LINES = [
+  'Bạn gọi mình hả?',
+  'Đi đâu chơi nào?',
+  'Mình lên lịch giúp nhé!',
+  'Hỏi mình về chuyến đi đi!',
+];
 
 /** One persistent overlay, above safe browsing screens only. No per-frame React state. */
 export function ChatbotLauncher({
@@ -48,13 +56,14 @@ export function ChatbotLauncher({
   const [placement, setPlacement] = useState<MascotPlacement>(DEFAULT_MASCOT);
   const [ready, setReady] = useState(false);
   const [speech, setSpeech] = useState(true);
+  const [line, setLine] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(true);
   const [foreground, setForeground] = useState(
     AppState.currentState === 'active',
   );
   const pan = useRef(new Animated.ValueXY()).current;
-  const bob = useRef(new Animated.Value(0)).current;
   const entrance = useRef(new Animated.Value(0)).current;
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gesture = useRef({
@@ -183,28 +192,8 @@ export function ChatbotLauncher({
   }, [entrance, visible, reduceMotion]);
 
   useEffect(() => {
-    bob.setValue(0);
-    if (!visible || reduceMotion || dragging || placement.mode === 'hidden')
-      return;
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bob, {
-          toValue: -3,
-          duration: 1400,
-          useNativeDriver: true,
-          isInteraction: false,
-        }),
-        Animated.timing(bob, {
-          toValue: 0,
-          duration: 1400,
-          useNativeDriver: true,
-          isInteraction: false,
-        }),
-      ]),
-    );
-    animation.start();
-    return () => animation.stop();
-  }, [bob, visible, reduceMotion, dragging, placement.mode]);
+    if (speech) setLine(current => (current + 1) % SPEECH_LINES.length);
+  }, [speech]);
 
   useEffect(() => {
     if (!speech || !visible) return;
@@ -227,9 +216,11 @@ export function ChatbotLauncher({
           g.origin = point;
           g.point = point;
         });
+        setPressed(true);
         holdTimer.current = setTimeout(() => {
           if (!g.cancelled) {
             g.held = true;
+            setPressed(false);
             setDragging(true);
             setSpeech(false);
           }
@@ -253,6 +244,7 @@ export function ChatbotLauncher({
       },
       onPanResponderRelease: () => {
         clearHold();
+        setPressed(false);
         setDragging(false);
         const g = gesture.current;
         const current = latest.current;
@@ -270,6 +262,7 @@ export function ChatbotLauncher({
       },
       onPanResponderTerminate: () => {
         clearHold();
+        setPressed(false);
         setDragging(false);
         gesture.current.cancelled = true;
         const current = latest.current;
@@ -307,44 +300,46 @@ export function ChatbotLauncher({
             },
           ]}
         >
-          <T bold size={F.body} color={C.primary}>
-            Bạn gọi mình hả?
-          </T>
-          <T size={F.caption} color={C.muted}>
-            Chạm để chat · Giữ để kéo
-          </T>
-          <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                placement.mode === 'compact'
-                  ? 'Phóng to mascot'
-                  : 'Thu gọn mascot'
-              }
-              onPress={() =>
-                mode(placement.mode === 'compact' ? 'full' : 'compact')
-              }
-              style={styles.action}
-            >
-              <Ic
-                name={
+          <SpeechBubble tail={placement.edge === 'right' ? 'right' : 'left'}>
+            <T bold size={F.body} color={C.primary}>
+              {SPEECH_LINES[line]}
+            </T>
+            <T size={F.caption} color={C.muted}>
+              Chạm để chat · Giữ để kéo
+            </T>
+            <View style={styles.actions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
                   placement.mode === 'compact'
-                    ? 'expand-outline'
-                    : 'contract-outline'
+                    ? 'Phóng to mascot'
+                    : 'Thu gọn mascot'
                 }
-                size={18}
-                color={C.primary}
-              />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Ẩn mascot"
-              onPress={() => mode('hidden')}
-              style={styles.action}
-            >
-              <Ic name="eye-off-outline" size={18} color={C.muted} />
-            </Pressable>
-          </View>
+                onPress={() =>
+                  mode(placement.mode === 'compact' ? 'full' : 'compact')
+                }
+                style={styles.action}
+              >
+                <Ic
+                  name={
+                    placement.mode === 'compact'
+                      ? 'expand-outline'
+                      : 'contract-outline'
+                  }
+                  size={18}
+                  color={C.primary}
+                />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Ẩn mascot"
+                onPress={() => mode('hidden')}
+                style={styles.action}
+              >
+                <Ic name="eye-off-outline" size={18} color={C.muted} />
+              </Pressable>
+            </View>
+          </SpeechBubble>
         </Animated.View>
       ) : null}
       {visible ? (
@@ -374,7 +369,7 @@ export function ChatbotLauncher({
             </Pressable>
           ) : (
             <>
-              <Animated.View style={{ transform: [{ translateY: bob }] }}>
+              <View>
                 <View
                   {...responder.panHandlers}
                   accessible
@@ -398,9 +393,11 @@ export function ChatbotLauncher({
                   <ChatbotMascot
                     size={size}
                     state={speech ? 'greeting' : 'idle'}
+                    pressed={pressed}
+                    lifted={dragging}
                   />
                 </View>
-              </Animated.View>
+              </View>
             </>
           )}
         </Animated.View>
@@ -410,15 +407,7 @@ export function ChatbotLauncher({
 }
 const styles = StyleSheet.create({
   position: { position: 'absolute', left: 0, top: 0 },
-  speech: {
-    position: 'absolute',
-    top: 0,
-    width: 172,
-    padding: S.md,
-    backgroundColor: C.white,
-    borderRadius: R.l,
-    ...shadow,
-  },
+  speech: { position: 'absolute', top: 0, width: 172 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end' },
   action: {
     width: HIT,

@@ -233,6 +233,7 @@ export function AIAssistantScreen({ navigation }: Props) {
             ) : null}
             {chat.error ? (
               <View accessibilityLiveRegion="polite">
+                <ChatbotMascot state="sorry" size={72} />
                 <T color={C.red}>{chat.error}</T>
                 {chat.pending ? (
                   <Btn
