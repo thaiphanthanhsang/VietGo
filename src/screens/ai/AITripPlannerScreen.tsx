@@ -21,7 +21,9 @@ type Props = NativeStackScreenProps<TripsStackParamList, 'AITripPlanner'>;
 export function AITripPlannerScreen({ navigation }: Props) {
   const planner = useAITripPlanner();
   return (
-    <SafeAreaView style={styles.screen}>
+    // Màn nằm trong tab Chuyến đi: thanh tab đã tự chừa vùng an toàn phía dưới, thêm cạnh dưới ở đây sẽ tạo
+    // khoảng trống giữa nội dung (và trang chọn điểm đến) với thanh tab.
+    <SafeAreaView style={styles.screen} edges={['top']}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

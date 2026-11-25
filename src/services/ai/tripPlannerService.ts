@@ -11,6 +11,7 @@ import {
   validateAITripRequest,
 } from '../../utils/aiTripValidation';
 import { aiPlaceRole } from '../../utils/aiPlaces';
+import { repairAITrip } from '../../utils/aiTripRepair';
 import { distanceInMeters } from '../../utils/distance';
 import { removeAccents } from '../../utils/text';
 import { attractionsNear } from '../attractions/attractionsNear';
@@ -216,7 +217,15 @@ export function generateAITrip(request: AITripRequest, signal: AbortSignal) {
         JSON.parse(response),
       );
       return aiStage('planner.validation', async () =>
-        parseAITrip(parsed, request, places, source, sourceIds, true),
+        // Sửa trước các lỗi giờ/ngân sách nhỏ AI hay mắc, rồi mới kiểm tra nghiêm ngặt.
+        parseAITrip(
+          repairAITrip(parsed, request, places, sourceIds),
+          request,
+          places,
+          source,
+          sourceIds,
+          true,
+        ),
       );
     }),
   );

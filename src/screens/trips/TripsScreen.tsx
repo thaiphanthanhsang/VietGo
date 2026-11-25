@@ -144,7 +144,6 @@ export function TripsScreen() {
           visible={scrollTop.isVisible}
           onPress={scrollTop.scrollToTop}
         />
-
         <TripActionSheet
           trip={menuTrip}
           height={Math.round(screenHeight * 0.5)}
