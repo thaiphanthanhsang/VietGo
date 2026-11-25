@@ -17,6 +17,8 @@ import { C, F, HIT, S, shadow } from '../../ui/tokens';
 import { TripActionSheet } from './components/TripActionSheet';
 import { TripCard } from './components/TripCard';
 import { TripFilter, TripFilterBar } from './components/TripFilterBar';
+import { ScrollTopButton } from '../../components/ScrollTopButton';
+import { useScrollToTop } from '../../hooks/useScrollToTop';
 
 const matchesFilter = (trip: Trip, filter: TripFilter) => {
   if (filter === 'planning') return !trip.completed;
@@ -27,6 +29,7 @@ const matchesFilter = (trip: Trip, filter: TripFilter) => {
 
 /** Tab "Chuyến đi": danh sách chuyến đi của tôi, lọc theo trạng thái, tạo mới bằng nút "+". */
 export function TripsScreen() {
+  const scrollTop = useScrollToTop();
   const navigation =
     useNavigation<NativeStackNavigationProp<TripsStackParamList>>();
   const appNavigation = useAppNavigation();
@@ -76,6 +79,9 @@ export function TripsScreen() {
         onLayout={event => setScreenHeight(event.nativeEvent.layout.height)}
       >
         <ScrollView
+          ref={scrollTop.ref}
+          onScroll={scrollTop.onScroll}
+          scrollEventThrottle={100}
           contentContainerStyle={{
             padding: S.gutter,
             paddingBottom: S.lg,
@@ -134,6 +140,10 @@ export function TripsScreen() {
           />
           <View style={{ marginTop: S.md }}>{renderList()}</View>
         </ScrollView>
+        <ScrollTopButton
+          visible={scrollTop.isVisible}
+          onPress={scrollTop.scrollToTop}
+        />
 
         <TripActionSheet
           trip={menuTrip}

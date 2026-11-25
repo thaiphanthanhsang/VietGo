@@ -18,10 +18,13 @@ import type { SearchFilter, SearchHit } from '../../types/search';
 import { searchHitToDetail } from '../../utils/toPlaceDetail';
 import { SearchResults } from './components/SearchResults';
 import { SearchSuggestions } from './components/SearchSuggestions';
+import { ScrollTopButton } from '../../components/ScrollTopButton';
+import { useScrollToTop } from '../../hooks/useScrollToTop';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Search'>;
 
 export function SearchScreen({ navigation, route }: Props) {
+  const scrollTop = useScrollToTop();
   const presetFilter = route.params?.initialFilter;
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<SearchFilter>(presetFilter ?? 'all');
@@ -64,37 +67,46 @@ export function SearchScreen({ navigation, route }: Props) {
         </View>
       </View>
 
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.content}
-      >
-        {search.isSearching ? (
-          <SearchResults
-            query={query}
-            filter={filter}
-            status={search.status}
-            nearbyHits={search.nearbyHits}
-            everywhereHits={search.everywhereHits}
-            error={search.error}
-            onProvincePress={openProvince}
-            onHitPress={openHit}
-          />
-        ) : (
-          <SearchSuggestions
-            filter={filter}
-            hasLocation={!!coordinates}
-            locationMessage={locationMessage}
-            onEnableLocation={requestLocation}
-            nearbyHits={nearbyHits}
-            onProvincePress={openProvince}
-            onHitPress={openHit}
-          />
-        )}
-        <AppText size={10} color={colors.muted} style={styles.credit}>
-          Dữ liệu © OpenStreetMap contributors · Powered by Geoapify
-        </AppText>
-      </ScrollView>
+      <View style={{ flex: 1 }}>
+        <ScrollView
+          ref={scrollTop.ref}
+          onScroll={scrollTop.onScroll}
+          scrollEventThrottle={100}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={styles.content}
+        >
+          {search.isSearching ? (
+            <SearchResults
+              query={query}
+              filter={filter}
+              status={search.status}
+              nearbyHits={search.nearbyHits}
+              everywhereHits={search.everywhereHits}
+              error={search.error}
+              onProvincePress={openProvince}
+              onHitPress={openHit}
+            />
+          ) : (
+            <SearchSuggestions
+              filter={filter}
+              hasLocation={!!coordinates}
+              locationMessage={locationMessage}
+              onEnableLocation={requestLocation}
+              nearbyHits={nearbyHits}
+              onProvincePress={openProvince}
+              onHitPress={openHit}
+            />
+          )}
+          <AppText size={10} color={colors.muted} style={styles.credit}>
+            Dữ liệu © OpenStreetMap contributors · Powered by Geoapify
+          </AppText>
+        </ScrollView>
+        <ScrollTopButton
+          visible={scrollTop.isVisible}
+          onPress={scrollTop.scrollToTop}
+        />
+      </View>
     </SafeAreaView>
   );
 }

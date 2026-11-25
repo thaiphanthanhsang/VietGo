@@ -30,6 +30,8 @@ import {
 import { ProvincePlaceCard } from './ProvincePlaceCard';
 import { ProvincePlaceRow } from './ProvincePlaceRow';
 import { ProvinceStat } from './ProvinceStat';
+import { ScrollTopButton } from '../../../components/ScrollTopButton';
+import { useScrollToTop } from '../../../hooks/useScrollToTop';
 
 const TABS = ['Tổng quan', 'Đi đâu', 'Ăn gì', 'Cà phê', 'Lịch trình'] as const;
 type Tab = (typeof TABS)[number];
@@ -59,6 +61,7 @@ export function ProvinceContent({
   onPlanPress,
   onCreateTrip,
 }: ProvinceContentProps) {
+  const scrollTop = useScrollToTop();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('Tổng quan');
 
@@ -289,92 +292,106 @@ export function ProvinceContent({
   };
 
   return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: 32 }}
-      style={{ flex: 1, backgroundColor: C.bg }}
-    >
-      <PlaceImage
-        photo={photo}
-        showIllustrativeBadge={false}
-        style={{ height: HERO_HEIGHT + insets.top }}
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        ref={scrollTop.ref}
+        onScroll={scrollTop.onScroll}
+        scrollEventThrottle={100}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 32 }}
+        style={{ flex: 1, backgroundColor: C.bg }}
       >
+        <PlaceImage
+          photo={photo}
+          showIllustrativeBadge={false}
+          style={{ height: HERO_HEIGHT + insets.top }}
+        >
+          <View
+            style={{
+              position: 'absolute',
+              top: insets.top + S.sm,
+              left: S.lg,
+            }}
+          >
+            <Circle
+              name="chevron-back"
+              white
+              label="Quay lại"
+              onPress={onBack}
+            />
+          </View>
+        </PlaceImage>
         <View
           style={{
-            position: 'absolute',
-            top: insets.top + S.sm,
-            left: S.lg,
+            backgroundColor: C.bg,
+            borderTopLeftRadius: R.sheet,
+            borderTopRightRadius: R.sheet,
+            marginTop: -S.xl,
+            padding: S.gutter,
+            minHeight: 520,
           }}
         >
-          <Circle name="chevron-back" white label="Quay lại" onPress={onBack} />
-        </View>
-      </PlaceImage>
-      <View
-        style={{
-          backgroundColor: C.bg,
-          borderTopLeftRadius: R.sheet,
-          borderTopRightRadius: R.sheet,
-          marginTop: -S.xl,
-          padding: S.gutter,
-          minHeight: 520,
-        }}
-      >
-        <View
-          style={{
-            alignSelf: 'center',
-            width: 48,
-            height: 5,
-            borderRadius: 3,
-            backgroundColor: C.line,
-            marginBottom: S.lg,
-          }}
-        />
-        <T size={F.small} color={C.primary} bold>
-          Miền {province.region}
-        </T>
-        <T size={F.h1} bold color={C.navy}>
-          {province.name}
-        </T>
-        <T size={F.small} color={C.muted}>
-          {province.tagline}
-        </T>
-        {photo?.page ? (
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => openUrl(photo.page!)}
-            style={{ alignSelf: 'flex-start', paddingVertical: S.xs }}
-          >
-            <T size={F.caption} color={C.primary}>
-              Ảnh: Wikimedia Commons · xem tác giả và giấy phép
-            </T>
-          </Pressable>
-        ) : null}
-        <View style={{ marginTop: S.lg }}>
-          <ChipScroll>
-            {TABS.map(name => (
-              <Chip
-                key={name}
-                label={name}
-                active={name === tab}
-                onPress={() => setTab(name)}
-              />
-            ))}
-          </ChipScroll>
-        </View>
+          <View
+            style={{
+              alignSelf: 'center',
+              width: 48,
+              height: 5,
+              borderRadius: 3,
+              backgroundColor: C.line,
+              marginBottom: S.lg,
+            }}
+          />
+          <T size={F.small} color={C.primary} bold>
+            Miền {province.region}
+          </T>
+          <T size={F.h1} bold color={C.navy}>
+            {province.name}
+          </T>
+          <T size={F.small} color={C.muted}>
+            {province.tagline}
+          </T>
+          {photo?.page ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => openUrl(photo.page!)}
+              style={{ alignSelf: 'flex-start', paddingVertical: S.xs }}
+            >
+              <T size={F.caption} color={C.primary}>
+                Ảnh: Wikimedia Commons · xem tác giả và giấy phép
+              </T>
+            </Pressable>
+          ) : null}
+          <View style={{ marginTop: S.lg }}>
+            <ChipScroll>
+              {TABS.map(name => (
+                <Chip
+                  key={name}
+                  label={name}
+                  active={name === tab}
+                  onPress={() => setTab(name)}
+                />
+              ))}
+            </ChipScroll>
+          </View>
 
-        {renderTab()}
+          {renderTab()}
 
-        <T size={10} color={C.muted} style={{ marginTop: S.lg }}>
-          Dữ liệu: Wikidata (CC0), © OpenStreetMap contributors · Powered by
-          Geoapify · Ảnh: Wikimedia Commons
-        </T>
-        <Btn
-          label="Tạo chuyến đi ở đây"
-          icon="add"
-          onPress={onCreateTrip}
-          style={{ marginTop: S.lg }}
-        />
-      </View>
-    </ScrollView>
+          <T size={10} color={C.muted} style={{ marginTop: S.lg }}>
+            Dữ liệu: Wikidata (CC0), © OpenStreetMap contributors · Powered by
+            Geoapify · Ảnh: Wikimedia Commons
+          </T>
+          <Btn
+            label="Tạo chuyến đi ở đây"
+            icon="add"
+            onPress={onCreateTrip}
+            style={{ marginTop: S.lg }}
+          />
+        </View>
+      </ScrollView>
+      <ScrollTopButton
+        visible={scrollTop.isVisible}
+        onPress={scrollTop.scrollToTop}
+      />
+    </View>
   );
 }

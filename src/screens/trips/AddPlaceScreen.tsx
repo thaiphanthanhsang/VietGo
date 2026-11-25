@@ -32,6 +32,8 @@ import { AddPlaceFilters } from './components/AddPlaceFilters';
 import { AddPlaceRow } from './components/AddPlaceRow';
 import { TripLoadMessage } from './components/TripLoadMessage';
 import { feedback } from '../../feedback/feedback';
+import { ScrollTopButton } from '../../components/ScrollTopButton';
+import { useScrollToTop } from '../../hooks/useScrollToTop';
 
 type Props = NativeStackScreenProps<TripsStackParamList, 'AddPlace'>;
 
@@ -42,6 +44,7 @@ const SAME_PLACE_DISTANCE_M = 150;
 
 /** Thêm địa điểm vào một ngày: tìm kiếm như màn Khám phá, gợi ý quanh điểm đến của chuyến đi. */
 export function AddPlaceScreen({ navigation, route }: Props) {
+  const scrollTop = useScrollToTop();
   const { tripId, dayNumber } = route.params;
   const state = useTripDetail(tripId);
   const [query, setQuery] = useState('');
@@ -249,28 +252,37 @@ export function AddPlaceScreen({ navigation, route }: Props) {
         />
         <AddPlaceFilters selected={filter} onSelect={setFilter} />
       </View>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={{
-          paddingHorizontal: S.gutter,
-          paddingBottom: S.lg,
-        }}
-      >
-        {state.status === 'ready' ? (
-          renderResults()
-        ) : (
-          <TripLoadMessage state={state} />
-        )}
-        <T
-          size={10}
-          color={C.muted}
-          style={{ marginTop: S.lg, textAlign: 'center' }}
+      <View style={{ flex: 1 }}>
+        <ScrollView
+          ref={scrollTop.ref}
+          onScroll={scrollTop.onScroll}
+          scrollEventThrottle={100}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{
+            paddingHorizontal: S.gutter,
+            paddingBottom: S.lg,
+          }}
         >
-          Khoảng cách tính từ trung tâm {province?.name ?? 'tỉnh'} · Dữ liệu ©
-          OpenStreetMap contributors, Wikidata · Powered by Geoapify
-        </T>
-      </ScrollView>
+          {state.status === 'ready' ? (
+            renderResults()
+          ) : (
+            <TripLoadMessage state={state} />
+          )}
+          <T
+            size={10}
+            color={C.muted}
+            style={{ marginTop: S.lg, textAlign: 'center' }}
+          >
+            Khoảng cách tính từ trung tâm {province?.name ?? 'tỉnh'} · Dữ liệu ©
+            OpenStreetMap contributors, Wikidata · Powered by Geoapify
+          </T>
+        </ScrollView>
+        <ScrollTopButton
+          visible={scrollTop.isVisible}
+          onPress={scrollTop.scrollToTop}
+        />
+      </View>
       <View
         style={{
           paddingHorizontal: S.gutter,
