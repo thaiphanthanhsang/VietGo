@@ -1,14 +1,14 @@
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { useAIAssistant } from '../src/hooks/useAIAssistant';
-import { streamAssistant } from '../src/services/ai/assistantService';
+import { sendAssistant } from '../src/services/ai/assistantService';
 import { saveChatTurn } from '../src/services/ai/chatService';
 
 jest.mock('../src/hooks/useAuth', () => ({
   useAuth: () => ({ user: { uid: 'test-user' } }),
 }));
 jest.mock('../src/services/ai/assistantService', () => ({
-  streamAssistant: jest.fn(),
+  sendAssistant: jest.fn(),
 }));
 jest.mock('../src/services/ai/chatService', () => ({
   newChatId: () => 'chat-id',
@@ -39,7 +39,7 @@ afterEach(async () => {
 
 test('double send starts only one request and commits the completed pair', async () => {
   let resolve: (value: string) => void = () => {};
-  jest.mocked(streamAssistant).mockImplementation(
+  jest.mocked(sendAssistant).mockImplementation(
     () =>
       new Promise(done => {
         resolve = done;
@@ -51,7 +51,7 @@ test('double send starts only one request and commits the completed pair', async
     task = hook.send('Hà Nội');
     await hook.send('Gửi lần hai');
   });
-  expect(streamAssistant).toHaveBeenCalledTimes(1);
+  expect(sendAssistant).toHaveBeenCalledTimes(1);
   await act(async () => {
     resolve('Câu trả lời');
     await task;
@@ -63,7 +63,7 @@ test('double send starts only one request and commits the completed pair', async
 });
 
 test('retry after save timeout reuses the answer and document ID', async () => {
-  jest.mocked(streamAssistant).mockResolvedValue('Câu trả lời');
+  jest.mocked(sendAssistant).mockResolvedValue('Câu trả lời');
   jest
     .mocked(saveChatTurn)
     .mockRejectedValueOnce(new Error('timeout'))
@@ -73,7 +73,7 @@ test('retry after save timeout reuses the answer and document ID', async () => {
   await act(async () => {
     await hook.retry();
   });
-  expect(streamAssistant).toHaveBeenCalledTimes(1);
+  expect(sendAssistant).toHaveBeenCalledTimes(1);
   expect(saveChatTurn).toHaveBeenCalledTimes(2);
   expect(jest.mocked(saveChatTurn).mock.calls[0][3].id).toBe(
     jest.mocked(saveChatTurn).mock.calls[1][3].id,
@@ -82,7 +82,7 @@ test('retry after save timeout reuses the answer and document ID', async () => {
 });
 
 test('quota error leaves a retryable question and does not save partial text', async () => {
-  jest.mocked(streamAssistant).mockRejectedValue(new Error('429 quota'));
+  jest.mocked(sendAssistant).mockRejectedValue(new Error('429 quota'));
   await act(async () => hook.send('Du lịch Huế'));
   expect(hook.error).toContain('hạn mức');
   expect(hook.pending?.user).toBe('Du lịch Huế');
@@ -91,7 +91,7 @@ test('quota error leaves a retryable question and does not save partial text', a
 
 test('unmount aborts the request and prevents saving its late answer', async () => {
   let resolve: (value: string) => void = () => {};
-  jest.mocked(streamAssistant).mockImplementation(
+  jest.mocked(sendAssistant).mockImplementation(
     () =>
       new Promise(done => {
         resolve = done;
@@ -102,7 +102,7 @@ test('unmount aborts the request and prevents saving its late answer', async () 
     task = hook.send('Hà Nội');
   });
   await act(async () => tree.unmount());
-  expect(jest.mocked(streamAssistant).mock.calls[0][3].aborted).toBe(true);
+  expect(jest.mocked(sendAssistant).mock.calls[0][3].aborted).toBe(true);
   await act(async () => {
     resolve('Muộn');
     await task;

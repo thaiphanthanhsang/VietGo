@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardLift } from '../hooks/useKeyboardLift';
+import { useSuppressMascot } from '../hooks/useMascotSuppression';
 import { cardShadow, colors, radius, spacing } from '../theme';
 
 const SPRING = {
@@ -61,6 +62,7 @@ export function AnimatedSheet({
   );
   const lift = useKeyboardLift(bottomOffset, visible, { maxLift: maxRaise });
   const [isMounted, setIsMounted] = useState(visible);
+  useSuppressMascot(isMounted);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const heightRef = useRef(height);

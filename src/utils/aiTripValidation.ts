@@ -3,6 +3,7 @@ import {
   AI_MAX_BUDGET,
   AI_MAX_DAYS,
   AI_MAX_STOPS,
+  AI_MIN_EXPERIENCES,
 } from '../constants/ai';
 import { MAX_PEOPLE, TRIP_PURPOSES } from '../constants/trip';
 import { getProvinceById } from '../data/provinces';
@@ -10,32 +11,43 @@ import type { AITripDraft, AITripRequest } from '../types/ai';
 import type { TravelPlace } from '../types/place';
 import type { TripDay } from '../types/trip';
 import { parseIsoDate, toIsoDate } from './tripDates';
+import { aiPlaceRole, aiTravelMinutes } from './aiPlaces';
 
-const invalid = (): never => {
-  throw new Error('ai/invalid');
+const invalid = (path = 'request', condition = 'invalid_value'): never => {
+  throw new Error(`ai/invalid field=${path} condition=${condition}`);
 };
-const record = (value: unknown): Record<string, unknown> => {
+const record = (value: unknown, path = 'request'): Record<string, unknown> => {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    return invalid();
+    return invalid(path, 'expected_object');
   return value as Record<string, unknown>;
 };
-const text = (value: unknown, max: number) => {
+const text = (value: unknown, max: number, path = 'request') => {
   if (typeof value !== 'string' || !value.trim() || value.length > max)
-    return invalid();
+    return invalid(path, `nonempty_string_max_${max}`);
   return value.trim();
 };
-const integer = (value: unknown, min: number, max: number) => {
+const integer = (
+  value: unknown,
+  min: number,
+  max: number,
+  path = 'request',
+) => {
   if (
     typeof value !== 'number' ||
     !Number.isSafeInteger(value) ||
     value < min ||
     value > max
   )
-    return invalid();
+    return invalid(path, `safe_integer_${min}_to_${max}`);
   return value;
 };
-const keys = (value: Record<string, unknown>, allowed: string[]) => {
-  if (Object.keys(value).some(key => !allowed.includes(key))) invalid();
+const keys = (
+  value: Record<string, unknown>,
+  allowed: string[],
+  path = 'request',
+) => {
+  if (Object.keys(value).some(key => !allowed.includes(key)))
+    invalid(path, 'unexpected_fields');
 };
 
 export function validateAITripRequest(input: AITripRequest) {
@@ -68,51 +80,91 @@ export function parseAITrip(
   request: AITripRequest,
   places: TravelPlace[],
   source: string,
+  sourceIds?: ReadonlyMap<string, string>,
+  requireFullDays = false,
 ): AITripDraft {
   validateAITripRequest(request);
-  const root = record(value);
-  keys(root, ['title', 'days', 'extraCost']);
-  const title = text(root.title, 100);
-  const extraCost = integer(root.extraCost, 0, request.budgetPerPerson);
+  const root = record(value, 'root');
+  keys(root, ['title', 'days', 'extraCost', 'status'], 'root');
+  if (requireFullDays) {
+    if (root.status === 'infeasible') throw new Error('ai/plan-infeasible');
+    if (root.status !== 'ready')
+      return invalid('status', 'ready_or_infeasible');
+  }
+  const title = text(root.title, 100, 'title');
+  const extraCost = integer(
+    root.extraCost,
+    0,
+    request.budgetPerPerson,
+    'extraCost',
+  );
   if (!Array.isArray(root.days) || root.days.length !== request.dayCount)
-    return invalid();
+    return invalid('days', 'exact_day_count');
   const byId = new Map(places.map(place => [place.id, place]));
   const used = new Set<string>();
   const days: TripDay[] = root.days.map((raw, index) => {
-    const day = record(raw);
-    keys(day, ['dayNumber', 'theme', 'stops']);
+    const dayPath = `days[${index}]`;
+    const day = record(raw, dayPath);
+    keys(day, ['dayNumber', 'theme', 'stops'], dayPath);
+    if (day.dayNumber !== index + 1)
+      return invalid(`${dayPath}.dayNumber`, 'sequential_day_number');
     if (
-      day.dayNumber !== index + 1 ||
       !Array.isArray(day.stops) ||
       !day.stops.length ||
       day.stops.length > AI_MAX_STOPS
     )
-      return invalid();
+      return invalid(`${dayPath}.stops`, `one_to_${AI_MAX_STOPS}_stops`);
     let previousEnd = 0;
+    let previousPlace: TravelPlace | undefined;
     return {
       dayNumber: index + 1,
-      theme: text(day.theme, 100),
-      stops: day.stops.map(rawStop => {
-        const stop = record(rawStop);
-        keys(stop, ['placeId', 'time', 'durationMin', 'cost']);
-        const place = byId.get(text(stop.placeId, 500));
+      theme: text(day.theme, 100, `${dayPath}.theme`),
+      stops: day.stops.map((rawStop, stopIndex) => {
+        const path = `${dayPath}.stops[${stopIndex}]`;
+        const stop = record(rawStop, path);
+        keys(stop, ['placeId', 'time', 'durationMin', 'cost'], path);
+        const suppliedId = text(stop.placeId, 500, `${path}.placeId`);
+        const sourceId = sourceIds ? sourceIds.get(suppliedId) : suppliedId;
+        const place = sourceId ? byId.get(sourceId) : undefined;
+        if (!place) return invalid(`${path}.placeId`, 'not_in_supplied_places');
+        if (used.has(place.id))
+          return invalid(`${path}.placeId`, 'duplicate_in_trip');
         if (
-          !place ||
-          used.has(place.id) ||
           !Number.isFinite(place.lat) ||
           !Number.isFinite(place.lng) ||
           Math.abs(place.lat) > 90 ||
           Math.abs(place.lng) > 180
         )
-          return invalid();
+          return invalid(`${path}.placeId`, 'invalid_source_coordinates');
         used.add(place.id);
-        const time = text(stop.time, 5);
-        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return invalid();
+        const time = text(stop.time, 5, `${path}.time`);
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
+          return invalid(`${path}.time`, 'HH_MM_24h');
         const [hour, minute] = time.split(':').map(Number);
         const start = hour * 60 + minute;
-        const durationMin = integer(stop.durationMin, 30, 600);
-        if (start < previousEnd || start + durationMin > 1440) return invalid();
-        previousEnd = start + durationMin + 15;
+        const durationMin = integer(
+          stop.durationMin,
+          30,
+          600,
+          `${path}.durationMin`,
+        );
+        const travel =
+          requireFullDays && previousPlace
+            ? aiTravelMinutes(previousPlace, place)
+            : 15;
+        if (start < previousEnd + (previousPlace ? travel : 0))
+          return invalid(
+            `${path}.time`,
+            requireFullDays
+              ? `travel_gap_min_${travel}_minutes`
+              : 'overlap_or_less_than_15_min_gap',
+          );
+        if (start + durationMin > 1440)
+          return invalid(`${path}.durationMin`, 'ends_after_midnight');
+        if (requireFullDays && (start < 420 || start + durationMin > 1320))
+          return invalid(`${path}.time`, 'outside_07_to_22');
+        previousEnd = start + durationMin;
+        previousPlace = place;
         return {
           id: place.id,
           name: place.name,
@@ -122,16 +174,36 @@ export function parseAITrip(
           photo: place.photo,
           time,
           durationMin,
-          cost: integer(stop.cost, 0, request.budgetPerPerson),
+          cost: integer(stop.cost, 0, request.budgetPerPerson, `${path}.cost`),
           note: AI_COST_NOTE,
         };
       }),
     };
   });
+  if (requireFullDays) {
+    days.forEach((day, index) => {
+      const count = day.stops.filter(
+        stop => aiPlaceRole(byId.get(stop.id)!) === 'experience',
+      ).length;
+      if (count < AI_MIN_EXPERIENCES)
+        throw new Error(
+          `ai/insufficient-plan field=days[${index}].stops condition=min_${AI_MIN_EXPERIENCES}_experiences actual=${count}`,
+        );
+      if (
+        !day.stops.some(stop => stop.time < '12:00') ||
+        !day.stops.some(stop => stop.time >= '13:00')
+      )
+        return invalid(
+          `days[${index}].stops`,
+          'must_cover_morning_and_afternoon',
+        );
+    });
+  }
   const total = days
     .flatMap(day => day.stops)
     .reduce((sum, stop) => sum + stop.cost, extraCost);
-  if (total > request.budgetPerPerson) return invalid();
+  if (total > request.budgetPerPerson)
+    return invalid('totalCost', 'exceeds_budget_per_person');
   return {
     input: { ...request, title, description: AI_COST_NOTE, tips: [] },
     days,

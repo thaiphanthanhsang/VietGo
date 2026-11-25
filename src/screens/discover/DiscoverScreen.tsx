@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AppText,
-  Button,
   CategoryPill,
   Icon,
   SearchBarButton,
@@ -113,12 +112,26 @@ export function DiscoverScreen() {
               onSeeMapPress={openMap}
             />
           </View>
-        </ScrollView>
-        <ScrollTopButton
-          visible={scrollTop.isVisible}
-          onPress={scrollTop.scrollToTop}
-        />
-      </View>
+
+          <SectionHeader
+            title="Gợi ý gần bạn"
+            linkLabel="Xem bản đồ"
+            onLinkPress={() => navigation.navigate('NearbyMap')}
+          />
+          <NearbySection
+            onPlacePress={place =>
+              navigation.navigate('NearbyMap', { selectedPlaceId: place.id })
+            }
+          />
+
+          <WeekendSection
+            onProvincePress={province =>
+              navigation.navigate('ProvinceDetail', { provinceId: province.id })
+            }
+            onSeeMapPress={openMap}
+          />
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
