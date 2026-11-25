@@ -5,6 +5,7 @@ import { newAITripId, saveAITrip } from '../services/tripService';
 import type { AITripDraft, AITripRequest } from '../types/ai';
 import { getAIErrorMessage } from '../utils/aiErrors';
 import { withTimeout } from '../utils/withTimeout';
+import { aiStage, logAIError } from '../utils/aiDiagnostics';
 import { useAuth } from './useAuth';
 
 export function useAITripPlanner() {
@@ -37,6 +38,7 @@ export function useAITripPlanner() {
     const abort = new AbortController();
     controller.current = abort;
     const timer = setTimeout(() => abort.abort(), AI_TIMEOUT_MS);
+    const started = Date.now();
     try {
       const next = await withTimeout(
         generateAITrip(request, abort.signal),
@@ -48,6 +50,7 @@ export function useAITripPlanner() {
       tripId.current = newAITripId();
       setDraft(next);
     } catch (e) {
+      logAIError('planner', e, Date.now() - started);
       if (alive.current)
         setError(
           getAIErrorMessage(abort.signal.aborted ? new Error('timeout') : e),
@@ -67,10 +70,12 @@ export function useAITripPlanner() {
     setBusy(true);
     setError('');
     try {
-      const id = await saveAITrip(
-        { uid: user.uid, displayName: user.displayName ?? 'Bạn' },
-        tripId.current,
-        draft,
+      const id = await aiStage('firestore.trip-save', () =>
+        saveAITrip(
+          { uid: user.uid, displayName: user.displayName ?? 'Bạn' },
+          tripId.current,
+          draft,
+        ),
       );
       if (alive.current) {
         setSavePending(false);
@@ -80,7 +85,11 @@ export function useAITripPlanner() {
       if (alive.current) {
         const message = getAIErrorMessage(e);
         setError(message);
-        setSavePending(/timeout/i.test(String(e)));
+        setSavePending(
+          /timeout/i.test(
+            String(e instanceof Error && 'cause' in e ? e.cause : e),
+          ),
+        );
       }
     } finally {
       lock.current = false;

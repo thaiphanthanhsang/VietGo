@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AI_TIMEOUT_MS } from '../constants/ai';
-import { streamAssistant } from '../services/ai/assistantService';
+import { sendAssistant } from '../services/ai/assistantService';
 import {
   loadChats,
   loadChatTurns,
@@ -11,6 +11,7 @@ import {
 import type { ChatConversation, ChatTurn } from '../types/ai';
 import { getAIErrorMessage } from '../utils/aiErrors';
 import { withTimeout } from '../utils/withTimeout';
+import { aiStage, logAIError } from '../utils/aiDiagnostics';
 import { useAuth } from './useAuth';
 
 export function useAIAssistant() {
@@ -59,7 +60,9 @@ export function useAIAssistant() {
     setBusy(true);
     setHistoryError('');
     try {
-      const page = await loadChats(uid, more ? chatCursor.current : undefined);
+      const page = await aiStage('firestore.chat-list', () =>
+        loadChats(uid, more ? chatCursor.current : undefined),
+      );
       if (!alive.current) return;
       setChats(previous =>
         more
@@ -87,10 +90,8 @@ export function useAIAssistant() {
     setBusy(true);
     setError('');
     try {
-      const page = await loadChatTurns(
-        uid,
-        chat.id,
-        more ? turnCursor.current : undefined,
+      const page = await aiStage('firestore.chat-history', () =>
+        loadChatTurns(uid, chat.id, more ? turnCursor.current : undefined),
       );
       if (!alive.current) return;
       chatId.current = chat.id;
@@ -142,11 +143,12 @@ export function useAIAssistant() {
     controller.current = abort;
     const timer = setTimeout(() => abort.abort(), AI_TIMEOUT_MS);
     let saving = false;
+    const started = Date.now();
     try {
       const answer =
         completed.current?.model ??
         (await withTimeout(
-          streamAssistant(
+          sendAssistant(
             turns,
             turn.user,
             text => {
@@ -163,7 +165,10 @@ export function useAIAssistant() {
       setPending(completed.current);
       if (!title.current) title.current = turn.user.slice(0, 80);
       saving = true;
-      await saveChatTurn(uid, chatId.current, title.current, completed.current);
+      const completedTurn = completed.current;
+      await aiStage('firestore.chat-save', () =>
+        saveChatTurn(uid, chatId.current, title.current, completedTurn),
+      );
       if (!alive.current) return;
       const savedTurn = completed.current;
       setTurns(previous => [
@@ -173,6 +178,11 @@ export function useAIAssistant() {
       completed.current = null;
       setPending(null);
     } catch (e) {
+      logAIError(
+        saving ? 'firestore.chat-save' : 'assistant',
+        e,
+        Date.now() - started,
+      );
       if (alive.current)
         setError(
           saving

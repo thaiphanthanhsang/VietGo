@@ -1,17 +1,33 @@
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { ProvincePickerModal, TextField } from '../../../components';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ScrollView,
+  Keyboard,
+  StyleSheet,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { ProvincePickerModal } from '../../../components';
 import { getProvinceById } from '../../../data/provinces';
 import type { AITripRequest } from '../../../types/ai';
 import { Btn } from '../../../ui/Btn';
 import { T } from '../../../ui/T';
-import { C, S } from '../../../ui/tokens';
+import { C, F, R, S, fieldBox } from '../../../ui/tokens';
 import {
   addDays,
-  formatDMY,
-  parseDMY,
+  formatDaysLabel,
+  formatTripRange,
+  parseIsoDate,
   toIsoDate,
 } from '../../../utils/tripDates';
+import { BUDGET_OPTIONS } from '../../../constants/trip';
+import { AI_MAX_DAYS } from '../../../constants/ai';
+import { FieldLabel } from '../../../ui/FieldLabel';
+import { Chip } from '../../../ui/Chip';
+import { ChipScroll } from '../../../ui/ChipScroll';
+import { SelectBox } from '../../trips/components/SelectBox';
+import { TripDatesSheet } from '../../trips/components/TripDatesSheet';
+import { AIThinking } from './AIThinking';
 import { PeopleStepper } from '../../trips/components/PeopleStepper';
 import { PurposeChips } from '../../trips/components/PurposeChips';
 
@@ -22,16 +38,22 @@ type Props = {
   initialRequest?: AITripRequest | null;
 };
 export function AITripForm({ busy, error, onSubmit, initialRequest }: Props) {
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (busy) scroll.current?.scrollTo({ y: 0, animated: true });
+  }, [busy]);
+  const { height } = useWindowDimensions();
+  const [datesVisible, setDatesVisible] = useState(false);
   const [provinceId, setProvinceId] = useState(
     initialRequest?.provinceId ?? '',
   );
   const [picker, setPicker] = useState(false);
-  const [date, setDate] = useState(
+  const [start, setStart] = useState(
     initialRequest
-      ? initialRequest.startDate.split('-').reverse().join('/')
-      : formatDMY(addDays(new Date(), 14)),
+      ? parseIsoDate(initialRequest.startDate)
+      : addDays(new Date(), 14),
   );
-  const [days, setDays] = useState(String(initialRequest?.dayCount ?? 3));
+  const [days, setDays] = useState(initialRequest?.dayCount ?? 3);
   const [people, setPeople] = useState(initialRequest?.people ?? 2);
   const [budget, setBudget] = useState(
     String(initialRequest?.budgetPerPerson ?? 1500000),
@@ -40,11 +62,11 @@ export function AITripForm({ busy, error, onSubmit, initialRequest }: Props) {
     initialRequest?.purposes ?? [],
   );
   const submit = () => {
-    const start = parseDMY(date);
+    Keyboard.dismiss();
     onSubmit({
       provinceId,
-      startDate: start ? toIsoDate(start) : '',
-      dayCount: Number(days),
+      startDate: toIsoDate(start),
+      dayCount: days,
       people,
       budgetPerPerson: Number(budget),
       purposes,
@@ -53,44 +75,76 @@ export function AITripForm({ busy, error, onSubmit, initialRequest }: Props) {
   return (
     <>
       <ScrollView
+        ref={scroll}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
-        <T color={C.muted}>
-          Chọn điểm đến và sở thích. AI sẽ sắp xếp địa điểm thật quanh trung tâm
-          tỉnh (khoảng 30 km). Chi phí là ước tính, tính theo mỗi người.
+        <T bold size={F.h1} color={C.navy}>
+          Chuyến đi theo cách của bạn
         </T>
-        <View pointerEvents={busy ? 'none' : 'auto'} style={styles.fields}>
-          <T bold>Điểm đến</T>
-          <Btn
-            label={getProvinceById(provinceId)?.name ?? 'Chọn tỉnh/thành'}
-            light
+        <T color={C.muted}>
+          Chọn điều bạn thích, VietGo gợi ý lịch trình. Bạn quyết định từng điểm
+          dừng trước khi lưu.
+        </T>
+        {busy ? <AIThinking planner /> : null}
+        <View
+          pointerEvents={busy ? 'none' : 'auto'}
+          accessibilityElementsHidden={busy}
+          importantForAccessibility={busy ? 'no-hide-descendants' : 'auto'}
+        >
+          <FieldLabel>Điểm đến</FieldLabel>
+          <SelectBox
+            icon="location"
+            accessibilityLabel="Chọn điểm đến"
             onPress={() => setPicker(true)}
-          />
-          <TextField
-            label="Ngày đi (dd/mm/yyyy)"
-            value={date}
-            onChangeText={setDate}
-            maxLength={10}
-            keyboardType="numbers-and-punctuation"
-          />
-          <TextField
-            label="Số ngày (1–7)"
-            value={days}
-            onChangeText={setDays}
-            maxLength={1}
-            keyboardType="number-pad"
-          />
-          <T bold>Số người</T>
+          >
+            <T size={F.body} color={provinceId ? C.text : C.subtle}>
+              {getProvinceById(provinceId)?.name ?? 'Chọn tỉnh/thành'}
+            </T>
+          </SelectBox>
+          <FieldLabel>Thời gian</FieldLabel>
+          <SelectBox
+            icon="calendar-outline"
+            accessibilityLabel="Chọn thời gian"
+            onPress={() => setDatesVisible(true)}
+          >
+            <T bold size={F.body} color={C.navy}>
+              {formatDaysLabel(days)}
+            </T>
+            <T size={F.small} color={C.muted}>
+              {formatTripRange(toIsoDate(start), days)}
+            </T>
+          </SelectBox>
+          <T size={F.caption} color={C.muted} style={styles.note}>
+            Lịch trình AI hỗ trợ từ 1 đến {AI_MAX_DAYS} ngày.
+          </T>
+          <FieldLabel>Số người</FieldLabel>
           <PeopleStepper value={people} onChange={setPeople} />
-          <TextField
-            label="Ngân sách cả chuyến / người (VND)"
-            value={budget}
-            onChangeText={setBudget}
-            maxLength={9}
-            keyboardType="number-pad"
-          />
-          <T bold>Sở thích</T>
+          <FieldLabel>Ngân sách cả chuyến (mỗi người)</FieldLabel>
+          <ChipScroll>
+            {BUDGET_OPTIONS.map(option => (
+              <Chip
+                key={option.value}
+                label={option.label}
+                active={Number(budget) === option.value}
+                onPress={() => setBudget(String(option.value))}
+              />
+            ))}
+          </ChipScroll>
+          <View style={styles.budget}>
+            <TextInput
+              accessibilityLabel="Ngân sách mỗi người"
+              value={budget}
+              onChangeText={setBudget}
+              maxLength={9}
+              keyboardType="number-pad"
+              style={styles.input}
+            />
+            <T size={F.body} color={C.muted}>
+              VND / người
+            </T>
+          </View>
+          <FieldLabel>Mục đích chuyến đi</FieldLabel>
           <PurposeChips
             selected={purposes}
             onToggle={key =>
@@ -112,6 +166,7 @@ export function AITripForm({ busy, error, onSubmit, initialRequest }: Props) {
               : 'Tạo bản xem trước bằng AI'
           }
           icon="sparkles"
+          style={styles.submit}
           disabled={busy}
           onPress={submit}
         />
@@ -120,6 +175,15 @@ export function AITripForm({ busy, error, onSubmit, initialRequest }: Props) {
           Chuyến đi chỉ được lưu sau khi bạn xác nhận.
         </T>
       </ScrollView>
+      <TripDatesSheet
+        visible={datesVisible}
+        height={Math.round(height * 0.58)}
+        onClose={() => setDatesVisible(false)}
+        start={start}
+        dayCount={days}
+        onChangeStart={setStart}
+        onChangeDayCount={value => setDays(Math.min(AI_MAX_DAYS, value))}
+      />
       <ProvincePickerModal
         visible={picker}
         selectedId={provinceId}
@@ -134,5 +198,8 @@ export function AITripForm({ busy, error, onSubmit, initialRequest }: Props) {
 }
 const styles = StyleSheet.create({
   content: { padding: S.gutter, gap: S.lg },
-  fields: { gap: S.md },
+  note: { marginTop: S.sm },
+  budget: { ...fieldBox, marginTop: S.md },
+  input: { flex: 1, color: C.text, fontSize: F.body },
+  submit: { backgroundColor: C.coral, borderRadius: R.pill, marginTop: S.sm },
 });

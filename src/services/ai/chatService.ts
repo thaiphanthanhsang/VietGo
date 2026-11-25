@@ -14,6 +14,8 @@ import type { QueryConstraint } from '@react-native-firebase/firestore';
 import type { ChatConversation, ChatPage, ChatTurn } from '../../types/ai';
 import { AI_INPUT_LIMIT, AI_MODEL, AI_REPLY_LIMIT } from '../../constants/ai';
 import { withTimeout } from '../../utils/withTimeout';
+import { getAuth } from '@react-native-firebase/auth';
+import { aiDebug } from '../../utils/aiDiagnostics';
 
 const chats = (uid: string) =>
   collection(getFirestore(), 'users', uid, 'aiChats');
@@ -85,6 +87,19 @@ export async function saveChatTurn(
   title: string,
   turn: ChatTurn,
 ) {
+  const firestore = getFirestore();
+  const ownerMatches = getAuth(firestore.app).currentUser?.uid === uid;
+  const chatTitle = title.trim().slice(0, 80);
+  aiDebug('firestore.chat-save.preflight', {
+    ownerMatches,
+    titleLength: chatTitle.length,
+    userLength: turn.user.length,
+    answerLength: turn.model.length,
+    path: 'users/{uid}/aiChats/{chatId}/turns/{turnId}',
+    defaultApp: firestore.app.name === '[DEFAULT]',
+  });
+  if (!ownerMatches) throw new Error('auth/chat-owner-mismatch');
+  if (!chatTitle) throw new Error('ai/invalid field=title condition=nonempty');
   if (
     !turn.user.trim() ||
     turn.user.length > AI_INPUT_LIMIT ||
@@ -92,9 +107,9 @@ export async function saveChatTurn(
     turn.model.length > AI_REPLY_LIMIT
   )
     throw new Error('ai/invalid');
-  const batch = writeBatch(getFirestore());
+  const batch = writeBatch(firestore);
   batch.set(doc(chats(uid), chatId), {
-    title: title.slice(0, 80),
+    title: chatTitle,
     updatedAt: serverTimestamp(),
     model: AI_MODEL,
   });

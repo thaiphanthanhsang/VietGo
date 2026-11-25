@@ -103,7 +103,7 @@ Chưa đăng nhập thì chỉ thấy hai màn hình này; đăng nhập xong m�
 | Batch (ghi nhiều tài liệu một lúc) | `writeBatch` khi thích, tạo chuyến đi, sao chép lịch trình, đổi số ngày, xoá chuyến đi. | `tripService.ts` |
 | Caching (lưu tạm) | Hai lớp: lưu trong bộ nhớ 2 phút cho trang cộng đồng và số lượng theo tỉnh; lưu dùng chung trên Firestore cho điểm du lịch của tỉnh (hạn 3 ngày). | `publicTripsCache.ts`, `attractionsCache.ts` |
 | Firebase Performance Monitoring | Các "trace" tuỳ biến đo thời gian những thao tác chính. | `src/services/performance.ts` |
-| Ít nhất 2 tính năng AI | **Chưa làm** (xem [Hạn chế](#hạn-chế-đã-biết)). | |
+| Ít nhất 2 tính năng AI | Đã có AI Assistant và AI Trip Planner; đang xác minh runtime sau sửa lỗi. | Xem phần Firebase AI Logic. |
 | Bài thuyết trình 10–15 slide | Làm riêng, ngoài kho mã này. | |
 
 ---
@@ -497,7 +497,7 @@ firestore.rules Quy tắc bảo mật Firestore
 
 ## Hạn chế đã biết
 
-- **Hai tính năng AI** theo đề bài chưa được làm.
+- **Hai tính năng AI** đã có code; chưa xác nhận hoạt động đầu cuối với Gemini/App Check trên thiết bị sau bản sửa lỗi 25/11/2026.
 - **Cache điểm du lịch trên Firestore** cho phép mọi người dùng đã đăng nhập ghi vào `provinceAttractions`. Quy tắc chỉ kiểm tra hình thức dữ liệu (đúng hai trường, tối đa 30 địa điểm), không kiểm tra nội dung, nên về lý thuyết người có kỹ thuật có thể ghi dữ liệu sai. Hướng cải thiện cho bản thương mại: chuyển việc gọi API và ghi cache sang Cloud Function (cần gói Firebase Blaze) và đặt quy tắc ghi là `false` cho ứng dụng.
 - Danh sách điểm du lịch phụ thuộc Wikidata và OpenStreetMap: tỉnh nào thiếu dữ liệu thì danh sách ngắn.
 - Mới kiểm tra trên Android; chưa kiểm tra đầy đủ trên iOS.
@@ -555,7 +555,7 @@ firestore.rules Quy tắc bảo mật Firestore
 - Dùng `GoogleAIBackend`, không dùng Vertex/Agent Platform, Cloud Functions, backend riêng hay công cụ Google Search/Maps. Không bật billing hoặc tự chuyển model khi lỗi.
 - Giữ Firebase **Spark**. Không liên kết Cloud Billing để thử tính năng. Hết quota thì chờ hạn mức được cấp lại; Free Tier không đảm bảo số yêu cầu cố định. Nếu dự án đã có billing từ trước, chủ dự án phải tự kiểm tra chính sách chi phí.
 - Không thêm Gemini API key vào `.env` hoặc ứng dụng. Key Gemini do quy trình Firebase AI Logic quản lý phía proxy. `google-services.json` là cấu hình ứng dụng Firebase hiện có, không phải chỗ để thêm Gemini key.
-- Tài liệu API dùng để đối chiếu: [RNFirebase AI Logic](https://rnfirebase.io/ai/usage), [RNFirebase App Check](https://rnfirebase.io/app-check/usage), [Firebase AI pricing](https://firebase.google.com/docs/ai-logic/pricing). Không cấu hình temperature/topK/topP cho model này. SDK dùng `startChat().sendMessageStream()`, `Schema.object/array/string/enumString/integer` và `responseMimeType: application/json`.
+- Tài liệu API dùng để đối chiếu: [RNFirebase AI Logic](https://rnfirebase.io/ai/usage), [RNFirebase App Check](https://rnfirebase.io/app-check/usage), [Firebase AI pricing](https://firebase.google.com/docs/ai-logic/pricing). Không cấu hình temperature/topK/topP cho model này. SDK dùng `startChat().sendMessage()`, `Schema.object/array/string/integer` và `responseMimeType: application/json`.
 
 ### Các bước cần làm thủ công trên Console
 
@@ -569,11 +569,46 @@ firestore.rules Quy tắc bảo mật Firestore
 
 Khi phát hành Android, phải cấu hình keystore phát hành thật thay cấu hình ký debug đang có sẵn trong dự án. Bundle release chọn `playIntegrity`, không chứa debug token. iOS dùng `appAttestWithDeviceCheckFallback` khi release; cần tự cấu hình Firebase iOS/App Attest và chạy CocoaPods trên macOS. Chưa kiểm thử iOS.
 
+### Sửa lỗi AI và chẩn đoán debug (25/11/2026)
+
+- Assistant đã chuyển sang `startChat({ history }).sendMessage()` non-streaming. Ngữ cảnh, Markdown, lưu lịch sử, khóa gửi và retry chỉ lưu khi Firestore lỗi được giữ nguyên. Không còn gọi bộ phân tích SSE. Giới hạn đầu ra Assistant hiện là 4.096 tokens; Planner giữ 8.192 tokens. `MAX_TOKENS`, phản hồi rỗng và phản hồi bị chặn được phân biệt trước khi đọc/lưu nội dung.
+- SDK 27.1.0 ném `AI/parse-failed: Failed to parse stream` khi luồng kết thúc mà còn đoạn không khớp định dạng SSE. Log cũ chứng minh lỗi xảy ra tại bộ đọc stream, nhưng chưa xác định được vì sao dữ liệu SSE không hoàn chỉnh (mạng, transport hay dịch vụ). Không có bằng chứng Hermes không tương thích.
+- SDK dùng `AI/fetch-error` cả cho HTTP 400. Bộ phân loại cũ coi chữ `fetch` là lỗi mạng, che mất lỗi HTTP/schema của Planner. Nay giữ nguyên lỗi gốc trong `AIStageError.cause`, đọc HTTP status và phân biệt App Check/Auth/quota/model/schema/network/timeout/JSON/Firestore. Chưa có log gốc để kết luận nguyên nhân runtime Planner là HTTP 400 hay hai lỗi có cùng nguyên nhân.
+- Schema vẫn yêu cầu JSON có cấu trúc rõ ràng. `placeId` dùng string thay enum chứa tới 40 ID dài để giảm độ phức tạp schema; validator vẫn bắt buộc ID thuộc nguồn thật, không trùng, đúng số ngày/giờ/chi phí. Tất cả `cost` và `extraCost` tính mỗi người; tổng không vượt `budgetPerPerson`, tổng nhóm nhân `people`. Không gửi thông tin hồ sơ hoặc log danh sách địa điểm.
+- Thứ tự: Auth có người đăng nhập → cấu hình provider App Check → `getToken` thành công → tạo Firebase AI Logic với App Check → probe debug → yêu cầu thực tế. `auth: ok` chỉ xác nhận trạng thái đăng nhập local; `app-check: ok` xác nhận SDK lấy được token, chưa chứng minh Gemini chấp nhận yêu cầu. Không thêm Auth enforcement hoặc thay đổi luồng đăng nhập.
+- Trong debug, lượt AI đầu tiên chạy thêm `generateContent('Reply with OK.')` không history, system instruction, streaming, responseSchema hoặc responseMimeType, tối đa 256 tokens/20 giây. Chỉ sau probe thành công mới gọi tính năng. Thành công được nhớ trong phiên JavaScript; lỗi dừng thao tác, chỉ thử lại khi người dùng bấm. Reload JavaScript chạy probe lại. Probe dùng một lượt quota thật; release không chạy probe.
+- Log `[VietGo AI]` là JSON một dòng gồm stage, model, durationMs, code, message/stack đã lọc và HTTP status nếu SDK cung cấp. Không log prompt, phản hồi, token, API key, uid, email hay headers. Stack chỉ giữ frame, bỏ dòng thông điệp có thể chứa dữ liệu. SDK/native vẫn có log riêng: không chia sẻ toàn bộ Logcat, đặc biệt tag DebugAppCheckProvider.
+- Đọc log lần lượt: `app-check` → `connection-probe` → `assistant.response` hoặc `places.filtered`/`planner.generate`/`planner.response`/`planner.json`/`planner.validation` → `firestore.*`. `places.filtered` ghi số ứng viên, số được chọn và nguồn cache/network; lỗi nguồn riêng có stage `places.attractions`, `places.geoapify`, `places.cache-source`. `connection-probe: ok` là bằng chứng một request Gemini đơn giản đã thành công, không thay thế kiểm thử Planner và Firestore.
+- Phiên bản thực tế: React Native 0.88.0, Hermes bật, React 19.3.0, RNFirebase 27.1.0 đồng bộ, Android Firebase BoM 35.0.2, react-native-fetch-api 3.0.0, web-streams-polyfill 4.5.1. Peer dependencies hợp lệ; chữ ký Networking.sendRequest của transport khớp RN hiện tại. Không nâng dependencies hoặc sửa node_modules. Kiểm tra này không chứng minh transport chạy đúng trên thiết bị.
+- Model vẫn `gemini-3.5-flash-lite`: [Firebase liệt kê stable và hỗ trợ](https://firebase.google.com/docs/ai-logic/models), [Gemini Developer API có Free Tier input/output](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite). [RNFirebase có sendMessage và AbortSignal](https://rnfirebase.io/ai/usage), [App Check hỗ trợ provider và getToken đang dùng](https://rnfirebase.io/app-check/usage). Khả dụng/quota của dự án phải xác nhận bằng runtime.
+
+Bạn đã đăng ký debug token: không cần tạo Gemini key hoặc đăng ký lại nếu token thuộc đúng bản cài/app/project. Chỉ kiểm tra Console theo stage lỗi: App Check metrics/enforcement; Firebase AI Logic đã bật Gemini Developer API; quota/model; Firestore Rules đã publish. Giữ Spark và không tắt App Check.
+
+Kiểm tra bản sửa ngày 25/11/2026: `npx.cmd tsc --noEmit` qua; `npm.cmd run lint` qua với 0 lỗi/284 cảnh báo; Jest 65/65 test qua (6 suite); Android `:app:assembleDebug --console=plain --no-daemon` BUILD SUCCESSFUL. Test dùng mocks để kiểm tra lỗi, non-streaming, history/retry và probe, không dùng phản hồi giả trong ứng dụng. **Chưa kiểm thử request Gemini/App Check/Firestore thật sau sửa** vì không tự chạy app. Expo Go vẫn không hỗ trợ AI native; không thay đổi fallback Expo.
+
+Chạy thủ công (hai cửa sổ PowerShell, thiết bị do bạn tự kết nối):
+
+```powershell
+# Cửa sổ 1
+Set-Location D:\Mobile\VietGo
+npm.cmd start
+
+# Cửa sổ 2: --no-packager tránh mở thêm Metro
+Set-Location D:\Mobile\VietGo
+adb devices
+npm.cmd run android -- --no-packager
+adb logcat -v time ReactNativeJS:I '*:S' |
+  Select-String -SimpleMatch '[VietGo AI]' |
+  Tee-Object -FilePath "$env:TEMP\vietgo-ai-runtime.log"
+```
+
+Sau khi bật Logcat, gửi một câu hỏi ngắn rồi câu hỏi tiếp nối; thử Planner 1 ngày và 7 ngày, xem trước và xác nhận lưu riêng tư. Gửi các dòng `[VietGo AI]` của lần lỗi, không gửi token. Không tự khởi động Metro/app/emulator trong quá trình sửa code. Build APK và unit test không phải kiểm thử Gemini thật.
+
 ### Luồng AI Assistant
 
-Khám phá → **Hỏi VietGo AI về chuyến đi** → nhập câu hỏi → xác minh App Check → Gemini streaming → Markdown → lưu cặp hội thoại và metadata bằng `writeBatch`.
+Khám phá → **Hỏi VietGo AI về chuyến đi** → nhập câu hỏi → xác minh App Check → Gemini non-streaming → Markdown → lưu cặp hội thoại và metadata bằng `writeBatch`.
 
-- Tối đa 2.000 ký tự/câu hỏi, 2.048 output tokens, 16.000 ký tự câu trả lời; timeout toàn thao tác AI 90 giây. Gửi ngữ cảnh tối đa 6 cặp gần nhất và 12.000 ký tự, luôn giữ trọn cặp user/model. Lượt quá dài có thể không còn nằm trong ngữ cảnh lần sau.
+- Tối đa 2.000 ký tự/câu hỏi, 4.096 output tokens, 16.000 ký tự câu trả lời; timeout toàn thao tác AI 90 giây. Gửi ngữ cảnh tối đa 6 cặp gần nhất và 12.000 ký tự, luôn giữ trọn cặp user/model. Lượt quá dài có thể không còn nằm trong ngữ cảnh lần sau.
 - Lịch sử nằm ở `users/{uid}/aiChats/{chatId}/turns/{turnId}`, không gửi hồ sơ Auth, email, GPS hay chuyến đi khác cho AI. Chat là văn bản người dùng chủ động nhập. Free Tier có chính sách sử dụng nội dung theo điều khoản nhà cung cấp; tránh nhập dữ liệu nhạy cảm.
 - Lịch sử phân trang 20 hội thoại/lần và 20 cặp/lần; có nút tải cũ hơn. Hội thoại mới chỉ được tạo trên Firestore sau câu trả lời hoàn tất đầu tiên. Phản hồi dang dở/lỗi không đưa vào ngữ cảnh hoặc lịch sử thành công.
 - Khóa bằng ref ngay khi gửi để chặn nhấn liên tiếp. Rời màn hình/hủy đăng nhập hủy request, bỏ kết quả muộn. Nếu AI thành công nhưng lưu lỗi, **Thử lại** chỉ ghi lại cùng ID, không tốn thêm lượt gọi Gemini. Timeout ghi Firestore không đồng nghĩa chắc chắn ghi thất bại; bản ghi có thể đồng bộ khi có mạng lại.
@@ -624,11 +659,37 @@ APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Build còn cảnh báo
 
 Sau cấu hình, tự kiểm tra:
 
-1. Debug token đã đăng ký: chat hai lượt, quan sát streaming, đóng/mở lại lịch sử, tạo chat mới. Dùng tài khoản khác kiểm tra không thấy/không đọc được đường dẫn lịch sử của tài khoản cũ.
+1. Debug token đã đăng ký: chat hai lượt, quan sát loading và câu trả lời hoàn chỉnh, đóng/mở lại lịch sử, tạo chat mới. Dùng tài khoản khác kiểm tra không thấy/không đọc được đường dẫn lịch sử của tài khoản cũ.
 2. Chưa đăng ký token hoặc token bị thu hồi: AI phải báo App Check, không có câu trả lời giả. Bản release qua kênh Play đã cấu hình phải lấy token Play Integrity.
-3. Mất mạng trước/trong stream và lúc lưu: không lưu phản hồi dở, thử lại không nhân đôi lượt/chuyến đi. Nhấn gửi/lưu liên tục chỉ tạo một thao tác đang chạy. Rời màn hình trong lúc gọi không hiện dữ liệu muộn.
+3. Mất mạng trước/trong yêu cầu AI và lúc lưu: không lưu phản hồi dở, thử lại không nhân đôi lượt/chuyến đi. Nhấn gửi/lưu liên tục chỉ tạo một thao tác đang chạy. Rời màn hình trong lúc gọi không hiện dữ liệu muộn.
 4. Hết quota/404 model/403 API chưa bật: hiện thông báo tương ứng, không tự bật billing hoặc tự gọi lại vô hạn.
 5. Planner 1 và 7 ngày: đủ ngày, tất cả ID thuộc tập nguồn, tổng không vượt ngân sách; sửa giờ sai/vượt ngân sách phải bị chặn. Xác nhận lưu xong vẫn riêng tư; Cộng đồng không có chuyến mới.
 6. Kiểm tra Rules bằng Rules Playground/emulator: uid A đọc/ghi chat A được; uid B và chưa đăng nhập bị từ chối; trường thừa/quá dài/timestamp tự đặt bị từ chối; batch tạo Trip + days được phép cho chủ và bị chặn cho người khác.
 
 Chỉ sau các bước này mới có thể xác nhận hai tính năng hoạt động đầu cuối với dự án Firebase của bạn.
+
+### Kiểm tra tiếp lỗi lưu chat và validation Planner (25/11/2026)
+
+Log thiết bị người dùng đã xác nhận Auth/App Check/Gemini thành công. Bản sửa tiếp theo chỉ thay đổi:
+
+- Planner dùng `placeId` ngắn `p1…p40` trong cả prompt và schema enum (thay cho string/ID Geoapify dài ở bản sửa trước). Validator ánh xạ chính xác về ID nguồn trước khi dựng TripStop; không đoán theo tên, không bỏ kiểm tra ID/trùng điểm/giờ/ngân sách. Khi lỗi, log hiện `field=days[0].stops[1].placeId condition=not_in_supplied_places` hoặc điều kiện cụ thể khác; không ghi giá trị AI trả về. Stack `map → map` cũ chưa đủ chứng minh trường nào sai.
+- Chat kiểm tra UID của Firebase Auth trên cùng app với Firestore trước batch, chuẩn hóa/kiểm tra title và log `firestore.chat-save.preflight`: ownerMatches, defaultApp, độ dài title/user/answer và mẫu đường dẫn không chứa ID cá nhân. Giữ nguyên hai document, serverTimestamp và writeBatch nguyên tử.
+- Đã đọc rules đang publish bằng tài khoản Firebase CLI trên dự án trong google-services.json: nhánh aiChats/turns đã tồn tại và các điều kiện khớp source. Rules Testing API kiểm tra 12 tình huống giả lập đều đúng kỳ vọng: chủ tạo/cập nhật được, người khác/chưa đăng nhập/trường thừa/timestamp sai bị chặn. Đây là mô phỏng rules, không ghi dữ liệu Firestore thật, không publish hoặc nới rules. Chưa có bằng chứng permission-denied là do thiếu rules; không cần publish lại cùng rules để thử.
+- TypeScript, ESLint các file thay đổi và 66 test liên quan đã qua; Android assembleDebug BUILD SUCCESSFUL trong 57 giây. Cần chạy app lại để xác minh commit thật và lịch trình Gemini thật; nếu còn lỗi, cung cấp dòng preflight của chat hoặc `field`/`condition` của planner.validation. Không kết luận hai lỗi runtime đã hết từ unit test.
+
+### Chatbot mascot và lịch trình nhiều trải nghiệm
+
+- Lối mở chat dùng mascot teal–kem có balô, PNG trong suốt đóng gói trong app. Mascot nổi dùng chung trên các màn duyệt nội dung, giữ vị trí khi chuyển màn hình; không xuất hiện trên chat, bản đồ hoặc các màn nhập/sửa lịch trình. Avatar và lời chào dùng cùng nhân vật; route `AIAssistant` giữ nguyên. [Asset và prompt tạo mascot](src/assets/images/vietgo-chatbot.md).
+- Planner sinh mới yêu cầu tối thiểu 5 trải nghiệm/ngày, ưu tiên 5–7, tối đa 10 điểm kể cả quán ăn/cà phê. Phân loại dựa trên dữ liệu nguồn, không tin nhãn do AI tự gán; lưu trú, ăn uống và loại không xác định không được tính vào số trải nghiệm. Thiếu nguồn thì dừng trước khi gọi AI, gợi ý giảm ngày/đổi điểm đến.
+- Truy vấn pool hiện có trong 30 km, giữ tối đa `10 × số ngày + 10` trải nghiệm và `3 × số ngày + 5` điểm ăn uống (tối đa 106 ứng viên cho 7 ngày). Schema vẫn dùng alias ID ngắn, có `status=ready/infeasible` để AI báo không thể đáp ứng thay vì bịa địa điểm. Output budget 8.192 tokens cho 1–3 ngày, 16.384 cho 4–7 ngày; vẫn kiểm tra finish reason trước khi parse.
+- Validator sinh mới kiểm tra đủ trải nghiệm, không trùng, hoạt động 07:00–22:00, có sáng và chiều, ngân sách mỗi người và khoảng di chuyển ước tính tối thiểu `max(15, ceil(km đường chim bay / 20 × 60) + 10)` phút. Đây là heuristic có dự phòng, không phải định tuyến hoặc giờ mở cửa được xác minh. Không ép thời lượng ngắn hay giá miễn phí để đủ số điểm. Bản xem trước tiếp tục cho người dùng chủ động thêm/bớt/sửa điểm; validator lưu vẫn bảo vệ ID, giờ và ngân sách như trước.
+- Giữ model, Firebase/App Check, UI timeline/ảnh và cơ chế chat/lịch sử/retry. Chất lượng lịch trình thực tế và vị trí mascot trên thiết bị cần kiểm thử runtime; unit test không thay thế việc gọi Gemini thật.
+
+### Mascot kéo-thả và lưu vị trí
+
+- Chạm ngắn mở chat; giữ 280 ms rồi kéo. Di chuyển quá 8 dp hoặc gesture bị hủy không được coi là nhấn. Thả kéo sẽ snap cạnh gần nhất bằng spring; giữ rồi thả tại chỗ mở lời chào/tùy chọn thu gọn hoặc ẩn. Khi ẩn, tab nhỏ “VietGo” tại cạnh cho phép hiện lại.
+- Lưu cạnh trái/phải, tỷ lệ chiều cao và chế độ hiển thị vào AsyncStorage `vietgo.mascot.v1`; không lưu tọa độ GPS, tài khoản hay hội thoại. Vị trí được kẹp lại theo kích thước màn hình/Safe Area sau xoay màn hình. Chỉ ghi khi thả hoặc đổi chế độ, không ghi từng frame.
+- Giới hạn vùng kéo tránh header, tab bar và vùng nút cuối màn hình. Ẩn khi bàn phím mở, app vào nền, màn hình quá nhỏ, hoặc `AnimatedSheet` đang hiển thị; các sheet chồng nhau đều phải đóng trước khi mascot hiện lại. Lớp ngoài `box-none` không chặn chạm ngoài mascot/bong bóng. Animation nhún/hiện/snap dùng native driver, hỗ trợ Reduce Motion; PanResponder cập nhật Animated.ValueXY mà không render React mỗi frame.
+- Thêm duy nhất dependency `@react-native-async-storage/async-storage@2.2.0` cho lưu vị trí offline qua lần khởi động. Sau `npm install` cần rebuild Android; iOS cần cập nhật Pods trên macOS. Không thay package Firebase/AI hoặc thêm engine 3D.
+- Asset hiện có: `src/assets/mascot/idle.png`. Các tên `greeting`, `thinking`, `happy`, `avatar` có fallback rõ ràng về idle trong `ChatbotMascot.tsx`, chưa có artwork riêng. Để có vẫy tay/chớp mắt thật cần thêm ảnh pose và các frame/sprite đồng bộ; không giả lập mắt/tay bằng lớp che trên PNG. [Yêu cầu asset](src/assets/mascot/README.md).
+- Kiểm tra phần kéo-thả: TypeScript qua; lint các file thay đổi qua; 105 test/14 suite qua (bao gồm gesture, snap/clamp, persistence, keyboard/route và nhiều sheet chồng nhau); Android assembleDebug BUILD SUCCESSFUL với AsyncStorage. Chưa kiểm thử kéo-thả, vùng chạm hoặc FPS trên thiết bị thật. Cài lại bản native sau thêm AsyncStorage; chỉ reload Metro trên APK cũ chưa đủ.

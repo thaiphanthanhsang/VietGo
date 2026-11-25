@@ -17,6 +17,7 @@ type StopRowProps = {
   onPress: () => void;
   /** Bộ xử lý chạm của nút kéo ≡ (từ `PanResponder`); bỏ trống thì chỉ là biểu tượng. */
   handleProps?: GestureResponderHandlers;
+  showHandle?: boolean;
 };
 
 /** Một điểm dừng trên đường thời gian: giờ, chấm nối và thẻ địa điểm; bấm để sửa, kéo ≡ để đổi thứ tự. */
@@ -26,6 +27,7 @@ export function StopRow({
   isLast,
   onPress,
   handleProps,
+  showHandle = true,
 }: StopRowProps) {
   return (
     <View style={{ flexDirection: 'row', gap: S.sm }}>
@@ -108,14 +110,16 @@ export function StopRow({
               </X>
             </X>
           </View>
-          <View
-            {...handleProps}
-            accessibilityLabel={`Kéo để đổi thứ tự ${stop.name}`}
-            // Vùng chạm rộng hơn biểu tượng để dễ nắm bằng ngón tay.
-            style={{ padding: S.md, margin: -S.md }}
-          >
-            <Ic name="reorder-three" size={20} color={C.subtle} />
-          </View>
+          {showHandle ? (
+            <View
+              {...handleProps}
+              accessibilityLabel={`Kéo để đổi thứ tự ${stop.name}`}
+              // Vùng chạm rộng hơn biểu tượng để dễ nắm bằng ngón tay.
+              style={{ padding: S.md, margin: -S.md }}
+            >
+              <Ic name="reorder-three" size={20} color={C.subtle} />
+            </View>
+          ) : null}
         </Card>
       </Pressable>
     </View>

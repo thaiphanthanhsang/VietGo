@@ -51,6 +51,57 @@ test('maps trusted source fields and preserves the per-person budget', () => {
   expect(draft.input.budgetPerPerson).toBe(1000000);
 });
 
+test('maps short AI IDs back to trusted IDs and remains editable/saveable', () => {
+  const value = response();
+  value.days[0].stops[0].placeId = 'p1';
+  const draft = parseAITrip(
+    value,
+    request,
+    places,
+    'network',
+    new Map([['p1', 'Q1']]),
+  );
+  expect(draft.days[0].stops[0].id).toBe('Q1');
+  expect(validateAITripDraft(draft).days[0].stops[0].id).toBe('Q1');
+});
+
+test('rejects unknown alias without falling back to a raw source ID', () => {
+  expect(() =>
+    parseAITrip(
+      response(),
+      request,
+      places,
+      'network',
+      new Map([['p1', 'Q1']]),
+    ),
+  ).toThrow('field=days[0].stops[0].placeId condition=not_in_supplied_places');
+});
+
+test('identifies duplicate IDs separately from missing IDs', () => {
+  const value = response();
+  value.days[0].stops.push({ ...value.days[0].stops[0], time: '10:00' });
+  expect(() => parseAITrip(value, request, places, 'network')).toThrow(
+    'field=days[0].stops[1].placeId condition=duplicate_in_trip',
+  );
+});
+
+test('identifies timing and budget failures without logging AI content', () => {
+  const value = response();
+  value.days[0].stops.push({
+    ...value.days[0].stops[0],
+    placeId: 'Q2',
+    time: '09:00',
+  });
+  expect(() => parseAITrip(value, request, places, 'network')).toThrow(
+    'field=days[0].stops[1].time condition=overlap_or_less_than_15_min_gap',
+  );
+  value.days[0].stops[1].time = '10:00';
+  value.extraCost = 900000;
+  expect(() => parseAITrip(value, request, places, 'network')).toThrow(
+    'field=totalCost condition=exceeds_budget_per_person',
+  );
+});
+
 test.each([
   [
     'unknown ID',
