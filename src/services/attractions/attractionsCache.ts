@@ -13,7 +13,9 @@ import type { TravelPlace } from '../../types/place';
 
 const COLLECTION = 'provinceAttractions';
 /** Bản lưu còn dưới hạn này thì dùng thẳng, không gọi lại API. */
-export const ATTRACTIONS_TTL_MS = 3 * 24 * 60 * 60 * 1000;
+// 30 ngày: điểm du lịch của một tỉnh gần như không đổi, và mỗi lần làm mới tốn lượt SerpApi (Google Maps, gói miễn phí
+// chỉ 250 lượt/tháng).
+export const ATTRACTIONS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type CachedAttractions = {
   places: TravelPlace[];

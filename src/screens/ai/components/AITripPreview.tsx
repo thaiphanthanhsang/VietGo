@@ -284,7 +284,15 @@ export function AITripPreview({ draft, disabled, onChange }: Props) {
                       })
                     }
                   >
-                    <PlaceImage photo={place.photo} style={styles.photo} />
+                    <PlaceImage
+                      photo={place.photo}
+                      placeholder={{
+                        kind: place.kind,
+                        seed: place.id,
+                        name: place.name,
+                      }}
+                      style={styles.photo}
+                    />
                     <View style={styles.placeCopy}>
                       <T bold color={C.navy} lines={2}>
                         {place.name}

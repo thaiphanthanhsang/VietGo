@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
@@ -8,7 +8,8 @@ import {
   InfoRow,
   TextLink,
 } from '../../components';
-import { photoCredit } from '../../data/illustrations';
+import { illustrationForKind, photoCredit } from '../../data/illustrations';
+import { usePlacePhotos } from '../../hooks/usePlacePhotos';
 import { colors, fontSize, radius, spacing } from '../../theme';
 import type { AppStackParamList } from '../../types/navigation';
 import { formatDistance } from '../../utils/distance';
@@ -17,22 +18,36 @@ import { openDirections, openUrl, wikidataUrl } from '../../utils/links';
 type Props = NativeStackScreenProps<AppStackParamList, 'PlaceDetail'>;
 
 export function PlaceDetailScreen({ navigation, route }: Props) {
-  const { place } = route.params;
+  // Chưa có ảnh thật thì tìm ảnh của chính địa điểm (Firestore trước), cập nhật khi có.
+  const params = useMemo(() => [route.params.place], [route.params.place]);
+  const [place] = usePlacePhotos(params);
   const { photo } = place;
+  const placeholder = {
+    kind: place.kind,
+    seed: place.id,
+    name: place.name,
+  };
+  // Ảnh đang hiển thị: ảnh thật, ảnh minh hoạ cũ đã lưu, hoặc ảnh minh hoạ theo loại (chọn giống `PlaceImage`) để ghi
+  // đúng nguồn, tác giả và giấy phép.
+  const shownPhoto = photo?.uri ? photo : illustrationForKind(placeholder);
 
   return (
     <ScrollView style={styles.screen} showsVerticalScrollIndicator={false}>
-      <DetailHero photo={photo} onBack={navigation.goBack} />
+      <DetailHero
+        photo={photo}
+        placeholder={placeholder}
+        onBack={navigation.goBack}
+      />
 
       <View style={styles.sheet}>
         <AppText size={fontSize.caption} color={colors.muted} numberOfLines={2}>
-          {photoCredit(photo)}
+          {photoCredit(shownPhoto)}
         </AppText>
-        {photo.page ? (
+        {shownPhoto.page ? (
           <TextLink
             label="Xem tác giả và giấy phép của ảnh"
             size={fontSize.caption}
-            onPress={() => openUrl(photo.page!)}
+            onPress={() => openUrl(shownPhoto.page!)}
             style={styles.photoLink}
           />
         ) : null}

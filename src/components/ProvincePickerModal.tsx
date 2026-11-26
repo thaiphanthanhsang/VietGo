@@ -198,7 +198,6 @@ export function ProvincePickerModal({
           >
             <PlaceImage
               photo={provincePhoto(province.name)}
-              showIllustrativeBadge={false}
               style={{ width: 52, height: 52, borderRadius: 12 }}
             />
             <View style={{ flex: 1 }}>

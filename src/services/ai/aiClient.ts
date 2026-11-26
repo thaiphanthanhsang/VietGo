@@ -6,6 +6,8 @@ import { verifiedAppCheck } from './appCheckService';
 import { aiStage, requireAIStop } from '../../utils/aiDiagnostics';
 
 let probeSucceeded = false;
+/** Một lần thử kết nối dùng chung: nhiều lần gọi AI cùng lúc không được mỗi lần thử một lượt. */
+let probePromise: Promise<void> | null = null;
 
 export async function createAIModel(
   systemInstruction: string,
@@ -25,7 +27,7 @@ export async function createAIModel(
   // One successful plain request per JS session, debug only. A failure stops
   // the operation; retry is explicit, never a background quota-consuming loop.
   if (__DEV__ && !probeSucceeded) {
-    await aiStage('connection-probe', async () => {
+    probePromise ??= aiStage('connection-probe', async () => {
       const probe = getGenerativeModel(
         ai,
         {
@@ -38,7 +40,11 @@ export async function createAIModel(
       requireAIStop(result.response, 'connection-probe.response');
       if (!result.response.text().trim()) throw new Error('ai/empty');
       probeSucceeded = true;
+    }).catch(error => {
+      probePromise = null; // lỗi thì cho phép thử lại ở lần gọi sau
+      throw error;
     });
+    await probePromise;
   }
   return getGenerativeModel(
     ai,

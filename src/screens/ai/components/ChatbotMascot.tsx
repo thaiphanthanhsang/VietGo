@@ -56,6 +56,15 @@ export function ChatbotMascot({
       : state === 'avatar'
       ? 'wave1'
       : waveFrame;
+  // Kích thước điểm ảnh cố định, không dùng phần trăm: trên iOS (Expo Go) ảnh trong khung có phép biến đổi từng bị cắt mất
+  // một nửa khi dùng `width: '100%'`.
+  const box = {
+    position: 'absolute' as const,
+    left: 0,
+    top: 0,
+    width: size,
+    height: size,
+  };
   // Xếp chồng các khung và đổi độ mờ thay vì đổi nguồn ảnh, để Android không nháy khi chuyển khung.
   const stacked: Frame[] =
     state === 'idle' || state === 'greeting'
@@ -76,13 +85,13 @@ export function ChatbotMascot({
           ]}
         />
       )}
-      <Animated.View style={[styles.fill, body]}>
+      <Animated.View style={[box, body]}>
         {stacked.map(name => (
           <Image
             key={name}
             source={FRAMES[name]}
             resizeMode="contain"
-            style={name === frame ? styles.fill : styles.hidden}
+            style={name === frame ? box : [box, styles.invisible]}
           />
         ))}
       </Animated.View>
@@ -91,21 +100,7 @@ export function ChatbotMascot({
 }
 
 const styles = StyleSheet.create({
-  fill: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: '100%',
-    height: '100%',
-  },
-  hidden: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: '100%',
-    height: '100%',
-    opacity: 0,
-  },
+  invisible: { opacity: 0 },
   // Bóng elip mềm dưới chân (ảnh đã căn chân sát đáy khung).
   shadow: {
     position: 'absolute',

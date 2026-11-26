@@ -95,6 +95,11 @@ export function ProvincePanel({
               <PlaceListRow
                 key={place.id}
                 photo={place.photo}
+                placeholder={{
+                  kind: place.kind,
+                  seed: place.id,
+                  name: place.name,
+                }}
                 title={place.name}
                 subtitle={place.kind}
                 onPress={() => onPlacePress(place)}

@@ -22,7 +22,6 @@ export function ProvinceResultRow({
     >
       <PlaceImage
         photo={provincePhoto(province.name)}
-        showIllustrativeBadge={false}
         style={styles.image}
       />
       <View style={styles.text}>

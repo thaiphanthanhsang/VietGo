@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AppText,
-  Button,
   CategoryPill,
   Icon,
   SearchBarButton,

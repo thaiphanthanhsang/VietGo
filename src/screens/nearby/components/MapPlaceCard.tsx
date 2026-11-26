@@ -25,7 +25,16 @@ export function MapPlaceCard({
       onPress={onPress}
       style={[styles.card, selected ? styles.selected : null]}
     >
-      <PlaceImage photo={hit.photo} style={styles.image} />
+      <PlaceImage
+        photo={hit.photo}
+        placeholder={{
+          group: hit.group,
+          kind: hit.label,
+          seed: hit.id,
+          name: hit.name,
+        }}
+        style={styles.image}
+      />
       <View style={styles.body}>
         <AppText bold color={colors.navy} numberOfLines={1}>
           {hit.name}

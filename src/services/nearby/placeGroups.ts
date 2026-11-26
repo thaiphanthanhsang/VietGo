@@ -9,8 +9,6 @@ type GroupInfo = {
   categories: string[];
   /** Số địa điểm tối đa mỗi lần tải, để quán ăn (rất nhiều) không lấn hết nhóm khác. */
   limit: number;
-  /** Bộ ảnh minh hoạ mặc định khi không nhận ra loại cụ thể. */
-  fallbackPhotoSet: string;
 };
 
 export const PLACE_GROUPS: Record<PlaceGroup, GroupInfo> = {
@@ -25,7 +23,6 @@ export const PLACE_GROUPS: Record<PlaceGroup, GroupInfo> = {
       'catering.food_court',
     ],
     limit: 40,
-    fallbackPhotoSet: 'food',
   },
   fun: {
     label: 'Vui chơi',
@@ -39,7 +36,6 @@ export const PLACE_GROUPS: Record<PlaceGroup, GroupInfo> = {
       'commercial.shopping_mall',
     ],
     limit: 25,
-    fallbackPhotoSet: 'park',
   },
   checkin: {
     label: 'Check-in',
@@ -47,7 +43,6 @@ export const PLACE_GROUPS: Record<PlaceGroup, GroupInfo> = {
     color: '#FF9D39',
     categories: ['tourism.attraction', 'tourism.sights'],
     limit: 25,
-    fallbackPhotoSet: 'sights',
   },
 };
 

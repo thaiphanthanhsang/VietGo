@@ -13,6 +13,12 @@ export function PlaceResultRow({
 }) {
   return (
     <PlaceListRow
+      placeholder={{
+        group: hit.group,
+        kind: hit.label,
+        seed: hit.id,
+        name: hit.name,
+      }}
       photo={hit.photo}
       title={hit.name}
       subtitle={hit.address ? `${hit.label} · ${hit.address}` : hit.label}

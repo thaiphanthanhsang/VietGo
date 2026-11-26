@@ -303,7 +303,6 @@ export function ProvinceContent({
       >
         <PlaceImage
           photo={photo}
-          showIllustrativeBadge={false}
           style={{ height: HERO_HEIGHT + insets.top }}
         >
           <View

@@ -1,11 +1,12 @@
 import type { MapPoint } from '../map/mapTypes';
 import { PLACE_GROUPS } from '../services/nearby';
 import { colors } from '../theme';
+import { hasRealPhoto } from '../data/noPhoto';
 import type { SearchHit } from '../types/search';
 
 /**
- * Kết quả → pin trên bản đồ. Có ảnh thật thì pin là ảnh tròn; ảnh minh hoạ không phải ảnh của chính
- * địa điểm nên pin chỉ là chấm màu theo loại (Ăn uống / Vui chơi / Check-in).
+ * Kết quả → pin trên bản đồ. Có ảnh thật thì pin là ảnh tròn; chưa có ảnh thì pin chỉ là chấm màu theo loại
+ * (Ăn uống / Vui chơi / Check-in).
  */
 export function hitToMapPoint(hit: SearchHit): MapPoint {
   return {
@@ -13,7 +14,7 @@ export function hitToMapPoint(hit: SearchHit): MapPoint {
     name: hit.name,
     lat: hit.lat,
     lng: hit.lng,
-    image: hit.photo.illustrative ? undefined : hit.photo.uri,
+    image: hasRealPhoto(hit.photo) ? hit.photo.uri : undefined,
     color: hit.group ? PLACE_GROUPS[hit.group].color : colors.primary,
   };
 }

@@ -47,7 +47,6 @@ export function PlanHero({ trip, days, onBack, onShare }: PlanHeroProps) {
     >
       <PlaceImage
         photo={current}
-        showIllustrativeBadge={false}
         style={{ height: HERO_HEIGHT + insets.top }}
       >
         <View
@@ -104,23 +103,6 @@ export function PlanHero({ trip, days, onBack, onShare }: PlanHeroProps) {
           >
             <T size={F.small} bold color={C.white}>
               {(index % gallery.length) + 1}/{gallery.length}
-            </T>
-          </View>
-        ) : null}
-        {current?.illustrative ? (
-          <View
-            style={{
-              position: 'absolute',
-              left: S.lg,
-              bottom: S.xl + S.sm,
-              backgroundColor: 'rgba(10,40,48,0.45)',
-              borderRadius: R.pill,
-              paddingHorizontal: S.sm,
-              paddingVertical: 3,
-            }}
-          >
-            <T size={F.caption} color={C.white}>
-              Ảnh minh họa
             </T>
           </View>
         ) : null}

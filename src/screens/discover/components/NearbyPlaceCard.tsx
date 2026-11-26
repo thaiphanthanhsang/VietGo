@@ -24,7 +24,16 @@ export function NearbyPlaceCard({
       onPress={onPress}
       style={styles.card}
     >
-      <PlaceImage photo={place.photo} style={styles.image}>
+      <PlaceImage
+        photo={place.photo}
+        placeholder={{
+          group: place.group,
+          kind: place.kind,
+          seed: place.id,
+          name: place.name,
+        }}
+        style={styles.image}
+      >
         <View style={[styles.groupBadge, { backgroundColor: group.color }]}>
           <Icon name={group.icon} size={14} color={colors.white} />
         </View>

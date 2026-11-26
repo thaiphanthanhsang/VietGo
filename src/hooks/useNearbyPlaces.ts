@@ -7,6 +7,7 @@ import { placesAround } from '../services/nearby';
 import { attachWikidataPhotos } from '../services/nearby/wikidataPhotos';
 import type { Coordinates, LocationResult } from '../types/location';
 import type { NearbyPlace } from '../types/place';
+import { usePlacePhotos } from './usePlacePhotos';
 
 const NEARBY_RADIUS_M = 1500;
 
@@ -45,7 +46,7 @@ export function useNearbyPlaces() {
         NEARBY_RADIUS_M,
       );
       setState({ status: 'ready', places, coordinates });
-      // Danh sách đã hiện bằng ảnh minh hoạ; ảnh thật (Wikidata) tải sau rồi cập nhật.
+      // Danh sách hiện trước với khung ảnh trống; ảnh thật (Wikidata) tải sau rồi cập nhật.
       attachWikidataPhotos(places).then(changed => {
         if (changed && requestId.current === currentRequest) {
           setState(previous => ({ ...previous, places: [...places] }));
@@ -91,5 +92,8 @@ export function useNearbyPlaces() {
     else enableLocation();
   }, [loadPlaces, enableLocation]);
 
-  return { ...state, enableLocation, retry };
+  // Địa điểm chưa có ảnh thật được tìm ảnh của chính địa điểm (Firestore trước, chưa có thì tìm mới).
+  const places = usePlacePhotos(state.places);
+
+  return { ...state, places, enableLocation, retry };
 }

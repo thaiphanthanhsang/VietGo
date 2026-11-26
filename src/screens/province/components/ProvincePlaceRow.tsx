@@ -30,6 +30,7 @@ export function ProvincePlaceRow({
     >
       <PlaceImage
         photo={place.photo}
+        placeholder={{ kind: place.kind, seed: place.id, name: place.name }}
         style={{ width: 84, height: 84, borderRadius: 14 }}
       />
       <View style={{ flex: 1, gap: 3 }}>

@@ -104,7 +104,6 @@ export function PublishForm({
       <Card style={{ borderRadius: R.card, ...shadow }}>
         <PlaceImage
           photo={province ? provincePhoto(province.name) : undefined}
-          showIllustrativeBadge={false}
           style={{ height: 120 }}
         />
         <View style={{ padding: S.lg, gap: 4 }}>

@@ -98,7 +98,6 @@ export function StopEditSheet({
           <X style={{ gap: S.md, marginBottom: S.md }}>
             <PlaceImage
               photo={stop.photo}
-              showIllustrativeBadge={false}
               style={{ width: 52, height: 52, borderRadius: 12 }}
             />
             <View style={{ flex: 1 }}>

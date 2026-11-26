@@ -83,7 +83,6 @@ export function StopRow({
         >
           <PlaceImage
             photo={stop.photo}
-            showIllustrativeBadge={false}
             style={{ width: 68, height: 68, borderRadius: 12 }}
           />
           <View style={{ flex: 1, gap: 2 }}>

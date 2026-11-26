@@ -38,7 +38,6 @@ export function TripCard({ trip, onPress, onMenuPress }: TripCardProps) {
       <Card style={{ borderRadius: R.card, ...shadow }}>
         <PlaceImage
           photo={province ? provincePhoto(province.name) : undefined}
-          showIllustrativeBadge={false}
           style={{ height: 150 }}
         >
           <X style={{ position: 'absolute', top: S.md, left: S.md, gap: S.xs }}>

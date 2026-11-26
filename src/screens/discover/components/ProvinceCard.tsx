@@ -25,7 +25,6 @@ export function ProvinceCard({
     >
       <PlaceImage
         photo={provincePhoto(province.name)}
-        showIllustrativeBadge={false}
         style={styles.image}
       >
         <View style={styles.label}>

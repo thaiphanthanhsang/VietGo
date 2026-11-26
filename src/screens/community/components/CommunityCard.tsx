@@ -69,7 +69,6 @@ export function CommunityCard({
       >
         <PlaceImage
           photo={province ? provincePhoto(province.name) : undefined}
-          showIllustrativeBadge={false}
           style={{ height: PHOTO_HEIGHT, borderRadius: 18 }}
         >
           <View
@@ -206,7 +205,6 @@ export function CommunityCard({
                   <PlaceImage
                     key={`${photo.uri}-${index}`}
                     photo={photo}
-                    showIllustrativeBadge={false}
                     style={{ flex: 1, aspectRatio: 4 / 3, borderRadius: 12 }}
                   >
                     {index === thumbs.length - 1 &&

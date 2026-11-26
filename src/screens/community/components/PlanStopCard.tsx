@@ -39,7 +39,6 @@ export function PlanStopCard({ stop }: { stop: TripStop }) {
       >
         <PlaceImage
           photo={stop.photo}
-          showIllustrativeBadge={false}
           style={{ width: 76, height: 76, borderRadius: 12 }}
         />
         <View style={{ flex: 1, gap: 3 }}>

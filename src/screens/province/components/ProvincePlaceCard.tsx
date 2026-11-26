@@ -28,7 +28,11 @@ export function ProvincePlaceCard({
       }}
     >
       <Card style={{ borderRadius: R.card, ...shadow }}>
-        <PlaceImage photo={place.photo} style={{ height: 116 }} />
+        <PlaceImage
+          photo={place.photo}
+          placeholder={{ kind: place.kind, seed: place.id, name: place.name }}
+          style={{ height: 116 }}
+        />
         <View style={{ padding: S.md, gap: 2 }}>
           <T bold size={F.title} color={C.navy} lines={1}>
             {place.name}

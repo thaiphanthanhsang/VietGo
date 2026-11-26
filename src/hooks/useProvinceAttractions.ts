@@ -3,6 +3,7 @@ import { attractionsNear } from '../services/attractions/attractionsNear';
 import { measure } from '../services/performance';
 import type { TravelPlace } from '../types/place';
 import type { Province } from '../types/province';
+import { usePlacePhotos } from './usePlacePhotos';
 
 type LoadState =
   | { status: 'loading' }
@@ -33,6 +34,8 @@ export function useProvinceAttractions(province: Province | null) {
       province.id,
       province.lat,
       province.lng,
+      undefined,
+      province.name,
     );
     // Đo từ lúc mở tới lúc có danh sách đầy đủ (trace cũ, để so sánh trước/sau).
     measure('province_attractions', async setAttribute => {
@@ -69,5 +72,14 @@ export function useProvinceAttractions(province: Province | null) {
 
   const reload = useCallback(() => setAttempt(count => count + 1), []);
 
-  return province ? { ...state, reload } : { status: 'idle' as const, reload };
+  // Điểm chưa có ảnh thật được tìm ảnh của chính địa điểm (Firestore trước, chưa có thì tìm mới và lưu lại).
+  const listed = state.status === 'ready' ? state.places : NO_PLACES;
+  const places = usePlacePhotos(listed);
+
+  if (!province) return { status: 'idle' as const, reload };
+  return state.status === 'ready'
+    ? { ...state, places, reload }
+    : { ...state, reload };
 }
+
+const NO_PLACES: TravelPlace[] = [];

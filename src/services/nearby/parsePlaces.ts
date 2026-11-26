@@ -1,4 +1,5 @@
-import { illustrationFor, realPhoto } from '../../data/illustrations';
+import { realPhoto } from '../../data/illustrations';
+import { NO_PHOTO } from '../../data/noPhoto';
 import type { NearbyPlace, PlaceGroup, PlacePhoto } from '../../types/place';
 import { distanceInMeters } from '../../utils/distance';
 import { isExcludedCategory, isExcludedName } from './exclusions';
@@ -62,14 +63,7 @@ export function parsePlaces(
       openingHours: props.opening_hours,
       website: props.website,
       categories,
-      photo:
-        getPhotoFromTags(tags) ??
-        illustrationFor(
-          categories,
-          id,
-          name,
-          PLACE_GROUPS[placeGroup].fallbackPhotoSet,
-        ),
+      photo: getPhotoFromTags(tags) ?? NO_PHOTO,
       wikidataId:
         typeof tags?.wikidata === 'string' ? tags.wikidata : undefined,
     });

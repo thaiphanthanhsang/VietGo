@@ -1,4 +1,4 @@
-import { illustrationFor } from '../../data/illustrations';
+import { NO_PHOTO } from '../../data/noPhoto';
 import type { NearbyPlace, TravelPlace } from '../../types/place';
 import type { SearchHit } from '../../types/search';
 import type { Coordinates } from '../../types/location';
@@ -100,7 +100,7 @@ export function autocompleteToSearchHit(
     isCafe,
     label,
     isArea: AREA_TYPES.includes(resultType),
-    photo: illustrationFor(categories, id, name, 'sights'),
+    photo: NO_PHOTO,
   };
 }
 

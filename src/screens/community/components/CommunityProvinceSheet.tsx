@@ -107,7 +107,6 @@ export function CommunityProvinceSheet({
             >
               <PlaceImage
                 photo={provincePhoto(province.name)}
-                showIllustrativeBadge={false}
                 style={{ width: 48, height: 48, borderRadius: 12 }}
               />
               <T bold size={F.body} color={C.navy} style={{ flex: 1 }}>

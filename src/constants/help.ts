@@ -18,7 +18,7 @@ export const FAQ: { question: string; answer: string }[] = [
   {
     question: 'Vì sao địa điểm không có ảnh hoặc điểm đánh giá?',
     answer:
-      'VietGo dùng dữ liệu mở (OpenStreetMap, Wikidata, Wikimedia Commons). Nguồn này không có điểm đánh giá, và ứng dụng không tự đặt ra số liệu giả. Ảnh minh hoạ được ghi rõ là "Minh họa".',
+      'VietGo dùng dữ liệu mở (OpenStreetMap, Wikidata, Wikimedia Commons). Nguồn này không có điểm đánh giá, và ứng dụng không tự đặt ra số liệu giả. Địa điểm chưa có ảnh thật sẽ được tìm ảnh của chính địa điểm; chưa có thì dùng ảnh minh hoạ theo loại, ghi rõ là "Minh họa".',
   },
   {
     question: 'Bản đồ có dùng để chỉ đường hay xác định địa giới không?',

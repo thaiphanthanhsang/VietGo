@@ -4,8 +4,10 @@ export type PlacePhoto = {
   page?: string;
   credit?: string;
   license?: string;
-  /** `true` = ảnh minh hoạ theo loại địa điểm, không phải ảnh của chính địa điểm đó. */
+  /** `true` = chưa có ảnh thật (xem `NO_PHOTO`); cũng là cờ của ảnh minh hoạ cũ trong dữ liệu đã lưu. */
   illustrative: boolean;
+  /** Ảnh dự phòng (thường là ảnh thu nhỏ) khi `uri` không tải được, ví dụ trang nguồn chặn nhúng ảnh. */
+  fallbackUri?: string;
 };
 
 /** Ba nhóm địa điểm hiển thị trong app. */
@@ -24,7 +26,7 @@ export type NearbyPlace = {
   address?: string;
   openingHours?: string;
   website?: string;
-  /** Mã phân loại Geoapify, dùng để chọn ảnh minh hoạ. */
+  /** Mã phân loại Geoapify. */
   categories: string[];
   photo: PlacePhoto;
   /** Mã Wikidata lấy từ OpenStreetMap (nếu có), dùng để tìm ảnh thật. */

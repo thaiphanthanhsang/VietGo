@@ -86,7 +86,7 @@ Chưa đăng nhập thì chỉ thấy hai màn hình này; đăng nhập xong m�
 ### Nguyên tắc nội dung
 
 - **Không có đánh giá hay số sao giả.** Chỉ hiển thị số liệu thật: lượt thích, số ngày, số điểm dừng, ngân sách.
-- Ảnh minh hoạ (khi địa điểm không có ảnh thật) luôn được gắn nhãn "Minh hoạ" kèm tác giả và giấy phép.
+- Địa điểm chưa có ảnh thật được tìm ảnh của chính địa điểm (xem mục "Ảnh địa điểm tự tìm"; ảnh tìm từ web chỉ dành cho bản demo). Chưa có thì dùng **ảnh minh hoạ theo loại**, luôn gắn nhãn "Minh họa" kèm tác giả và giấy phép; nếu ảnh minh hoạ không tải được thì hiện khung màu kèm biểu tượng đúng loại.
 - Nút nào chưa làm xong thì ghi rõ "sắp có", không để nút bấm không phản hồi.
 - Bản đồ chỉ để minh hoạ vị trí tương đối, không dùng để chỉ đường.
 
@@ -101,7 +101,7 @@ Chưa đăng nhập thì chỉ thấy hai màn hình này; đăng nhập xong m�
 | Tối ưu truy vấn: bộ lọc, chỉ mục, phân trang | Bộ lọc (`where`) theo trạng thái và tỉnh, sắp xếp (`orderBy`), phân trang bằng con trỏ (`startAfter` + `limit`), chỉ mục tổng hợp. Mỗi lần chỉ đọc 10 lịch trình. | `fetchPublicTripsPage`, `usePagedPublicTrips`, mục [Chỉ mục](#chỉ-mục-firestore-cần-tạo) |
 | Lazy loading (tải dần) | Cuộn tới cuối danh sách thì tải trang tiếp; nút "Tải thêm"; điểm du lịch hiện 10 mục một lần; chỗ ăn và quán cà phê chỉ tải khi mở đúng tab. | `usePagedPublicTrips`, `usePageSlice`, `ProvinceContent` |
 | Batch (ghi nhiều tài liệu một lúc) | `writeBatch` khi thích, tạo chuyến đi, sao chép lịch trình, đổi số ngày, xoá chuyến đi. | `tripService.ts` |
-| Caching (lưu tạm) | Hai lớp: lưu trong bộ nhớ 2 phút cho trang cộng đồng và số lượng theo tỉnh; lưu dùng chung trên Firestore cho điểm du lịch của tỉnh (hạn 3 ngày). | `publicTripsCache.ts`, `attractionsCache.ts` |
+| Caching (lưu tạm) | Hai lớp: lưu trong bộ nhớ 2 phút cho trang cộng đồng và số lượng theo tỉnh; lưu dùng chung trên Firestore cho điểm du lịch của tỉnh (hạn 30 ngày). | `publicTripsCache.ts`, `attractionsCache.ts` |
 | Firebase Performance Monitoring | Các "trace" tuỳ biến đo thời gian những thao tác chính. | `src/services/performance.ts` |
 | Ít nhất 2 tính năng AI | Đã có AI Assistant và AI Trip Planner; đang xác minh runtime sau sửa lỗi. | Xem phần Firebase AI Logic. |
 | Bài thuyết trình 10–15 slide | Làm riêng, ngoài kho mã này. | |
@@ -165,7 +165,7 @@ Nhờ vậy màn hình không biết dữ liệu đến từ đâu; muốn đổ
 
 ### Ví dụ 3: khi bạn mở một tỉnh để xem điểm du lịch
 
-1. Ứng dụng đọc `provinceAttractions/{tỉnh}` trên Firestore. Nếu có và còn mới (dưới 3 ngày), dùng luôn: chỉ mất vài trăm mili giây.
+1. Ứng dụng đọc `provinceAttractions/{tỉnh}` trên Firestore. Nếu có và còn mới (dưới 30 ngày), dùng luôn: chỉ mất vài trăm mili giây.
 2. Nếu chưa có, ứng dụng hỏi **hai nguồn cùng lúc**: Wikidata (ảnh đẹp, có mô tả, nhưng chậm) và OpenStreetMap qua Geoapify (nhanh hơn).
 3. Danh sách từ OpenStreetMap hiện trước; khi Wikidata trả lời xong thì thay bằng danh sách đầy đủ.
 4. Kết quả được ghi lại vào `provinceAttractions/{tỉnh}` cho người sau.
@@ -173,6 +173,28 @@ Nhờ vậy màn hình không biết dữ liệu đến từ đâu; muốn đổ
 ---
 
 ## Dữ liệu trên Firestore
+
+
+### Ảnh địa điểm tự tìm (Google Maps qua SerpApi, bản demo)
+
+Địa điểm chưa có ảnh thật (OpenStreetMap không có thẻ ảnh, Wikidata không có ảnh chính) được tìm ảnh trong `src/services/placePhotos`. Gói miễn phí của SerpApi chỉ có **250 lượt/tháng**, nên mọi bước đều tránh gọi trùng:
+
+1. **Bộ nhớ trong phiên:** cùng một địa điểm không tìm hai lần trong một lần mở app.
+2. **Firestore `placePhotos/{mã}` (dùng chung):** địa điểm đã có ảnh thì dùng ngay, **không tốn lượt**. Đã tìm mà không có kết quả phù hợp thì bỏ qua 30 ngày. Tài liệu cũ không có `v: 2` (từ các cách tìm trước đây) bị bỏ qua và được ghi đè khi tìm lại.
+3. **Danh sách điểm du lịch của tỉnh** cũng có nguồn Google Maps: mỗi tỉnh tìm "điểm tham quan" và "công viên" (2 lượt, ~20 điểm nổi tiếng nhất xếp theo số lượt đánh giá, có sẵn ảnh thật), ghép trước Wikidata và OpenStreetMap, lưu Firestore 30 ngày dùng chung nên mỗi tỉnh chỉ tốn vài lượt một lần.
+3. **Địa điểm mới:** xin một lượt trong **bộ đếm tháng dùng chung** (`serpApiUsage`, dừng ở 200 lượt, chừa dư cho kỳ tính của SerpApi), rồi tìm **tên địa điểm quanh toạ độ của nó** bằng `google_maps` (1 lượt). Chọn kết quả **đúng tên (so từ đặc trưng, bỏ dấu) và gần toạ độ** (trong 40 m nếu tên giống vừa phải, trong 150 m nếu tên giống nhiều), lấy ảnh đại diện Google Maps của kết quả đó rồi ghi vào Firestore cho người sau. Không có kết quả đúng thì ghi "không có ảnh".
+4. Không dùng AI: kết quả Google Maps đã gắn với đúng một địa điểm (tên, toạ độ), nên chỉ cần so tên và khoảng cách bằng code.
+5. Giới hạn thêm: tối đa 12 địa điểm mới mỗi lần mở app, 3 địa điểm tìm cùng lúc. SerpApi còn tự cache cùng một truy vấn 1 giờ (không tính lượt). Lỗi tạm thời (mất mạng, hết lượt) không được ghi vào Firestore.
+6. Kết quả tìm kiếm chỉ dùng ảnh đã lưu, không tìm mới.
+
+Cài đặt: tạo khoá ở https://serpapi.com/, đặt `SERPAPI_API_KEY` trong `.env` (RN, cần build lại app Android vì react-native-config đọc lúc build) hoặc `EXPO_PUBLIC_SERPAPI_API_KEY` (Expo, và trong biến môi trường EAS khi `eas update`). Không có khoá thì app vẫn chạy, chỉ không tìm ảnh mới (vẫn đọc ảnh đã lưu).
+
+Hạn chế và rủi ro (chỉ chấp nhận cho bản demo):
+- **Khoá API nằm trong ứng dụng** nên có thể bị trích ra và dùng hết lượt. Bản thương mại phải chuyển việc gọi sang Cloud Function.
+- **Bản quyền:** ảnh là ảnh người dùng đóng góp trên Google Maps, không có giấy phép dùng lại. Không dùng cho bản thương mại.
+- Địa điểm không có trên Google Maps (hoặc OSM ghi toạ độ lệch nhiều) sẽ không có ảnh.
+- Quy tắc Firestore chỉ kiểm tra hình thức (đường dẫn https), không kiểm tra được ảnh có đúng địa điểm hay không.
+- Link ảnh Google có thể hết hạn; app tự dùng ảnh dự phòng, cả hai lỗi thì hiện khung trống.
 
 ### Các collection
 
@@ -183,6 +205,8 @@ profiles/{uid}                    Ảnh đại diện (chuỗi ảnh nhỏ), m�
 trips/{tripId}                    Thông tin chung của một chuyến đi
   days/day-{n}                    Lịch trình của ngày thứ n: chủ đề và các điểm dừng
 provinceAttractions/{provinceId}  Bản lưu dùng chung: điểm du lịch của một tỉnh
+placePhotos/{key}                 Ảnh đại diện của một địa điểm (đường dẫn ảnh, trang Google Maps)
+serpApiUsage/{YYYYMM}             Bộ đếm số lượt SerpApi đã dùng trong tháng (dùng chung)
 ```
 
 ### Một tài liệu `trips` trông như thế nào
@@ -237,7 +261,9 @@ Toàn bộ quy tắc nằm trong [firestore.rules](firestore.rules). Tóm tắt:
 - **`profiles`:** người đã đăng nhập đọc được; chỉ chính chủ ghi; ảnh phải nhỏ (dưới khoảng 300 KB) để tài liệu không phình to.
 - **`trips`:** đọc được nếu chuyến đi công khai hoặc bạn là chủ. Chỉ chủ mới sửa và xoá được. **Người khác chỉ được tăng hoặc giảm đúng 1 lượt thích** của chuyến công khai, không sửa được gì khác.
 - **`days`:** quyền đọc và ghi theo chuyến đi cha.
-- **`provinceAttractions`:** người đã đăng nhập đọc được; ghi bị ràng buộc về hình thức (chỉ hai trường `places` và `updatedAt`, tối đa 30 địa điểm, thời điểm do máy chủ đặt).
+- **`placePhotos`:** người đã đăng nhập đọc được. Chỉ tạo mới khi chưa có (không ghi đè ảnh đã có); bản "không có ảnh" chỉ làm mới được sau 30 ngày. Chỉ nhận đúng các trường, đường dẫn https, thời điểm do máy chủ đặt.
+- **`serpApiUsage`:** mỗi lần chỉ được tăng đúng 1 và không quá 250.
+- **`provinceAttractions`:** người đã đăng nhập đọc được; ghi bị ràng buộc về hình thức (chỉ hai trường `places` và `updatedAt`, tối đa 60 địa điểm, thời điểm do máy chủ đặt).
 - Mọi thứ khác bị chặn mặc định.
 
 ---
@@ -267,11 +293,11 @@ Top lịch trình ở màn Thống kê dùng `onSnapshot` kèm `limit(3)`, nên 
 | Lớp | Lưu ở đâu | Bao lâu | Lưu gì | Khi nào xoá |
 | --- | --- | --- | --- | --- |
 | Bộ nhớ ứng dụng | RAM của ứng dụng | 2 phút | Trang cộng đồng, số lượng theo tỉnh | Mất khi tắt app; tự xoá khi có ghi vào lịch trình công khai (sửa, đổi chế độ xem, xoá, làm mới số điểm) để không hiện dữ liệu cũ |
-| Cache dùng chung | Firestore (`provinceAttractions`) | 3 ngày | Điểm du lịch của từng tỉnh | Hết hạn thì tải lại; gọi API lỗi mà còn bản cũ thì dùng tạm bản cũ |
+| Cache dùng chung | Firestore (`provinceAttractions`) | 30 ngày | Điểm du lịch của từng tỉnh | Hết hạn thì tải lại; gọi API lỗi mà còn bản cũ thì dùng tạm bản cũ |
 
 Cache dùng chung là điểm đáng chú ý: điểm du lịch của một tỉnh gần như không đổi, nên chỉ người **đầu tiên** mở tỉnh phải chờ gọi Wikidata và OpenStreetMap (chậm). Mọi người sau đọc thẳng từ Firestore.
 
-Chỉ ghi cache khi **cả hai nguồn** đều trả được dữ liệu. Nhờ vậy một lần Wikidata chậm hay lỗi không làm cả tỉnh bị kẹt với một danh sách nghèo trong 3 ngày.
+Chỉ ghi cache khi **cả ba nguồn** (Google Maps, Wikidata, OpenStreetMap) đều trả được dữ liệu. Nhờ vậy một lần Wikidata chậm hay lỗi không làm cả tỉnh bị kẹt với một danh sách nghèo trong 30 ngày.
 
 ### 4. Hiện sớm, bổ sung sau
 
@@ -279,7 +305,7 @@ Truy vấn Wikidata thường chậm. Thay vì bắt người dùng chờ, danh 
 
 ### 5. Tải dần danh sách
 
-Danh sách điểm du lịch, chỗ ăn, quán cà phê và danh sách ở màn Thêm địa điểm chỉ hiện 10 mục một lần, kèm nút "Tải thêm (10/25)". Quán ăn và quán cà phê chỉ được tải khi bạn mở đúng tab cần.
+Danh sách điểm du lịch, chỗ ăn, quán cà phê và danh sách ở màn Thêm địa điểm chỉ hiện 10 mục một lần, kèm nút "Tải thêm (10/45)". Quán ăn và quán cà phê chỉ được tải khi bạn mở đúng tab cần.
 
 ### 6. Batch (ghi nhiều tài liệu một lúc)
 
@@ -461,7 +487,7 @@ src/
   constants/    Hằng số: tên app, cấu hình HTTP, chuyến đi, nội dung trợ giúp
   context/      React context (AuthContext: trạng thái đăng nhập toàn app)
   feedback/     Hệ thống thông báo của app: thông báo nhỏ tự biến mất (toast) và hộp thoại xác nhận
-  data/         Dữ liệu tĩnh: danh sách tỉnh/thành, ảnh, hình minh hoạ
+  data/         Dữ liệu tĩnh: danh sách tỉnh/thành, ảnh tỉnh, bộ ảnh minh hoạ theo loại, tiện ích ảnh Commons
   hooks/        Hook dùng lại: useAuth, useMyTrips, usePagedPublicTrips,
                 useProvinceAttractions, useKeyboardLift, ...
   map/          HTML bản đồ, kiểu dữ liệu và vùng miền
@@ -498,7 +524,7 @@ firestore.rules Quy tắc bảo mật Firestore
 ## Hạn chế đã biết
 
 - **Hai tính năng AI** đã có code; chưa xác nhận hoạt động đầu cuối với Gemini/App Check trên thiết bị sau bản sửa lỗi 25/11/2026.
-- **Cache điểm du lịch trên Firestore** cho phép mọi người dùng đã đăng nhập ghi vào `provinceAttractions`. Quy tắc chỉ kiểm tra hình thức dữ liệu (đúng hai trường, tối đa 30 địa điểm), không kiểm tra nội dung, nên về lý thuyết người có kỹ thuật có thể ghi dữ liệu sai. Hướng cải thiện cho bản thương mại: chuyển việc gọi API và ghi cache sang Cloud Function (cần gói Firebase Blaze) và đặt quy tắc ghi là `false` cho ứng dụng.
+- **Cache điểm du lịch trên Firestore** cho phép mọi người dùng đã đăng nhập ghi vào `provinceAttractions`. Quy tắc chỉ kiểm tra hình thức dữ liệu (đúng hai trường, tối đa 60 địa điểm), không kiểm tra nội dung, nên về lý thuyết người có kỹ thuật có thể ghi dữ liệu sai. Hướng cải thiện cho bản thương mại: chuyển việc gọi API và ghi cache sang Cloud Function (cần gói Firebase Blaze) và đặt quy tắc ghi là `false` cho ứng dụng.
 - Danh sách điểm du lịch phụ thuộc Wikidata và OpenStreetMap: tỉnh nào thiếu dữ liệu thì danh sách ngắn.
 - Mới kiểm tra trên Android; chưa kiểm tra đầy đủ trên iOS.
 - Chưa có bài kiểm thử tự động.
@@ -543,7 +569,7 @@ firestore.rules Quy tắc bảo mật Firestore
 
 - Địa điểm: © OpenStreetMap contributors · Powered by Geoapify.
 - Điểm du lịch và mô tả: Wikidata (CC0).
-- Ảnh tỉnh và ảnh minh hoạ: Wikimedia Commons, kèm tác giả và giấy phép của từng ảnh.
+- Ảnh tỉnh: Wikimedia Commons, kèm tác giả và giấy phép. Ảnh địa điểm tự tìm (bản demo): ảnh đại diện trên Google Maps qua SerpApi, ghi nguồn "Google Maps".
 - Nền bản đồ: OpenFreeMap và MapLibre.
 
 ## Firebase AI Logic: cấu hình và vận hành

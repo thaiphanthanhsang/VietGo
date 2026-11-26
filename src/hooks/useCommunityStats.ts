@@ -60,7 +60,9 @@ async function loadAggregates(): Promise<Aggregates> {
  * và được đếm lại mỗi khi một trong hai bảng đổi (có người đăng hoặc thích).
  */
 export function useCommunityStats(): CommunityStatsState {
-  const [state, setState] = useState<CommunityStatsState>({ status: 'loading' });
+  const [state, setState] = useState<CommunityStatsState>({
+    status: 'loading',
+  });
   const topLikedRef = useRef<Trip[] | null>(null);
   const recentRef = useRef<Trip[] | null>(null);
   const aggregatesRef = useRef<Aggregates | null>(null);

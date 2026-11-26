@@ -7,10 +7,14 @@ import {
   readCachedAttractions,
   writeCachedAttractions,
 } from './attractionsCache';
+import { fetchMapsAttractions } from './mapsAttractions';
 import { fetchWikidataAttractions } from './wikidataAttractions';
 
 const DEFAULT_RADIUS_KM = 25;
-const MAX_PLACES = 25;
+// Tối đa điểm trong danh sách một tỉnh (Google Maps trước, rồi Wikidata, rồi OpenStreetMap bổ sung). Giữ ≤ 60 để khớp quy tắc Firestore.
+// 45 để OpenStreetMap còn chỗ sau khi Google Maps và Wikidata chiếm tối đa 20 mỗi nguồn: OSM xếp theo khoảng cách tới tâm tỉnh nên nhiều điểm
+// đáng xem (ví dụ Phố Sách Hà Nội, thứ 27 trong 40 điểm gần tâm) bị cắt nếu chỉ giữ 25.
+const MAX_PLACES = 45;
 const SAME_PLACE_DISTANCE_M = 400;
 
 /** Danh sách lấy từ đâu: bộ nhớ đệm Firestore còn hạn, bản Firestore đã hết hạn (dùng tạm), hay gọi API mới. */
@@ -50,12 +54,16 @@ const osmToTravelPlace = (place: NearbyPlace): TravelPlace => ({
 });
 
 /**
- * Ghép hai nguồn: Wikidata trước (có ảnh và mô tả), OpenStreetMap bổ sung các điểm Wikidata chưa có
- * (Wikidata thiếu dữ liệu ở nhiều tỉnh). Bỏ điểm trùng tên hoặc cách nhau dưới 400 m.
+ * Ghép ba nguồn: Google Maps trước (nổi tiếng nhất, có ảnh thật), rồi Wikidata (có ảnh và mô tả), OpenStreetMap bổ sung
+ * các điểm còn thiếu (Wikidata thiếu dữ liệu ở nhiều tỉnh). Bỏ điểm trùng tên hoặc cách nhau dưới 400 m.
  */
-function mergePlaces(wikidata: TravelPlace[], osm: TravelPlace[]) {
-  const places = [...wikidata];
-  for (const candidate of osm) {
+function mergePlaces(
+  maps: TravelPlace[],
+  wikidata: TravelPlace[],
+  osm: TravelPlace[],
+) {
+  const places: TravelPlace[] = [];
+  for (const candidate of [...maps, ...wikidata, ...osm]) {
     if (places.length >= MAX_PLACES) break;
     const isDuplicate = places.some(
       existing =>
@@ -72,9 +80,18 @@ function mergePlaces(wikidata: TravelPlace[], osm: TravelPlace[]) {
   return places;
 }
 
-/** Gọi API thật (Wikidata + OpenStreetMap), chậm nên chỉ dùng khi Firestore chưa có bản còn hạn. */
-function loadFromNetwork(lat: number, lng: number, radiusKm: number): Network {
-  // Hai nguồn chạy song song, mỗi nguồn có trace riêng để biết nguồn nào chậm trên Performance Monitoring.
+/** Gọi API thật (Google Maps + Wikidata + OpenStreetMap), chậm nên chỉ dùng khi Firestore chưa có bản còn hạn. */
+function loadFromNetwork(
+  lat: number,
+  lng: number,
+  radiusKm: number,
+  provinceName?: string,
+): Network {
+  // Ba nguồn chạy song song, mỗi nguồn có trace riêng để biết nguồn nào chậm trên Performance Monitoring.
+  // Google Maps chỉ chạy khi biết tên tỉnh; lỗi hay hết lượt thì bỏ nguồn này, hai nguồn kia vẫn dùng được.
+  const maps = measure('attractions_maps', async () =>
+    provinceName ? fetchMapsAttractions(provinceName, lat, lng) : [],
+  );
   const wikidata = measure('attractions_wikidata', () =>
     fetchWikidataAttractions(lat, lng, radiusKm),
   );
@@ -85,14 +102,17 @@ function loadFromNetwork(lat: number, lng: number, radiusKm: number): Network {
   // Tránh cảnh báo "unhandled rejection" khi một nguồn lỗi mà nhánh kia vẫn dùng được.
   wikidata.catch(() => undefined);
   osm.catch(() => undefined);
+  maps.catch(() => undefined);
 
-  const settled = Promise.allSettled([wikidata, osm]);
-  const isComplete = settled.then(
-    ([w, o]) => w.status === 'fulfilled' && o.status === 'fulfilled',
+  const settled = Promise.allSettled([wikidata, osm, maps]);
+  // Thiếu một trong ba nguồn thì không lưu Firestore (bản thiếu sẽ bị dùng suốt thời hạn lưu).
+  const isComplete = settled.then(results =>
+    results.every(result => result.status === 'fulfilled'),
   );
-  const full = settled.then(([w, o]) => {
+  const full = settled.then(([w, o, m]) => {
     if (w.status === 'rejected' && o.status === 'rejected') throw w.reason;
     return mergePlaces(
+      m.status === 'fulfilled' ? m.value : [],
       w.status === 'fulfilled' ? w.value : [],
       o.status === 'fulfilled' ? o.value : [],
     );
@@ -109,6 +129,7 @@ function load(
   lat: number,
   lng: number,
   radiusKm: number,
+  provinceName?: string,
 ): Loaded {
   const plan = measure('attractions_firestore_read', async setAttribute => {
     const cached = await readCachedAttractions(provinceId);
@@ -116,7 +137,10 @@ function load(
     return cached;
   }).then(cached => {
     if (cached?.isFresh) return { cached, network: null };
-    return { cached, network: loadFromNetwork(lat, lng, radiusKm) };
+    return {
+      cached,
+      network: loadFromNetwork(lat, lng, radiusKm, provinceName),
+    };
   });
 
   const quick = plan.then(({ cached, network }) =>
@@ -156,10 +180,12 @@ export function attractionsNear(
   lat: number,
   lng: number,
   radiusKm = DEFAULT_RADIUS_KM,
+  /** Tên tỉnh: có thì thêm điểm nổi tiếng từ Google Maps (cần khoá SerpApi). */
+  provinceName?: string,
 ): Loaded {
   let loaded = cache.get(cacheKey);
   if (!loaded) {
-    loaded = load(cacheKey, lat, lng, radiusKm);
+    loaded = load(cacheKey, lat, lng, radiusKm, provinceName);
     const current = loaded;
     // Lỗi cả hai nguồn: bỏ khỏi cache để lần sau thử lại.
     current.full.catch(() => {

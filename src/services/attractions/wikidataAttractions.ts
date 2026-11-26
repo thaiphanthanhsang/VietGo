@@ -1,6 +1,6 @@
 // Điểm du lịch thật quanh một toạ độ từ Wikidata (CC0), ảnh từ Wikimedia Commons.
 // Không có điểm đánh giá: nguồn này không cung cấp và app không tự đặt ra số liệu.
-import { illustrationFor } from '../../data/illustrations';
+import { NO_PHOTO } from '../../data/noPhoto';
 import type { TravelPlace } from '../../types/place';
 import {
   basicCommonsPhoto,
@@ -30,7 +30,6 @@ const MAX_RESULTS = 20;
 /** Truy vấn SPARQL hay chậm: quá hạn thì bỏ, dùng nguồn OpenStreetMap thay vì bắt người dùng chờ. */
 const SPARQL_TIMEOUT_MS = 12000;
 const MIN_POPULARITY_WITHOUT_PHOTO = 3;
-const NATURE_PATTERN = /núi|hồ|thác|vịnh|đảo|vườn quốc gia|bãi/i;
 
 const fileFromCommonsUrl = (url: string) =>
   `File:${decodeURIComponent(url.split('/Special:FilePath/')[1] ?? '').replace(
@@ -106,11 +105,6 @@ export async function fetchWikidataAttractions(
     ...place,
     photo: photoFile
       ? photoInfo.get(photoFile) ?? basicCommonsPhoto(photoFile)
-      : illustrationFor(
-          [],
-          place.id,
-          place.name,
-          NATURE_PATTERN.test(place.kind) ? 'nature' : 'sights',
-        ),
+      : NO_PHOTO,
   }));
 }

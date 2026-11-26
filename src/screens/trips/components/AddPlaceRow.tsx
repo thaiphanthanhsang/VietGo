@@ -28,6 +28,12 @@ export function AddPlaceRow({ hit, isAdded, onToggle }: AddPlaceRowProps) {
     >
       <PlaceImage
         photo={hit.photo}
+        placeholder={{
+          group: hit.group,
+          kind: hit.label,
+          seed: hit.id,
+          name: hit.name,
+        }}
         style={{ width: 76, height: 76, borderRadius: 14 }}
       />
       <View style={{ flex: 1, gap: 2 }}>

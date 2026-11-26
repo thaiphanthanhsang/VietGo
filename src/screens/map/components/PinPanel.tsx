@@ -40,7 +40,11 @@ export function PinPanel({ place, onClose, onOpenDetail }: PinPanelProps) {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <PlaceImage photo={place.photo} style={styles.photo} />
+        <PlaceImage
+          photo={place.photo}
+          placeholder={{ kind: place.kind, seed: place.id, name: place.name }}
+          style={styles.photo}
+        />
         {place.address ? (
           <InfoRow icon="location-outline" text={place.address} />
         ) : null}

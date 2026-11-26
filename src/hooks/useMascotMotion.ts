@@ -9,7 +9,6 @@ export type MascotMotionState =
   | 'sorry'
   | 'avatar';
 
-const PERSPECTIVE = 520;
 const MAX_LIFT = 8;
 
 const timing = (value: Animated.Value, toValue: number, duration: number) =>
@@ -31,7 +30,7 @@ const spring = (value: Animated.Value, toValue: number) =>
   });
 
 /**
- * Chuyển động 3D giả cho mascot (ảnh phẳng): nhún, xoay trục dọc có phối cảnh, nghiêng, co giãn khi chạm,
+ * Chuyển động 3D giả cho mascot (ảnh phẳng): nhún, lệch ngang và co bề ngang nhẹ (giả xoay người, không dùng phối cảnh vì lỗi cắt ảnh trên iOS), nghiêng, co giãn khi chạm,
  * nhấc lên khi kéo, kèm bóng đổ dưới chân. Toàn bộ chạy bằng native driver, không render lại React.
  * - `pressed`: đang chạm giữ (ép xuống). Khi thả, lò xo bật lại tạo nảy co giãn.
  * - `lifted`: đang kéo (to hơn, bóng xa ra).
@@ -135,14 +134,16 @@ export function useMascotMotion(
 
   const body = {
     transform: [
-      { perspective: PERSPECTIVE },
       { translateY: lift },
+      // "Xoay người" giả: lệch ngang nhẹ và co bề ngang một chút (cos góc xoay), không dùng `rotateY` + `perspective`
+      // vì trên iOS hai thứ này làm ảnh bị cắt mất một nửa theo đường dọc giữa.
       {
-        rotateY: turn.interpolate({
+        translateX: turn.interpolate({
           inputRange: [-1, 1],
-          outputRange: ['-12deg', '12deg'],
+          outputRange: [-3, 3],
         }),
       },
+
       {
         rotate: tilt.interpolate({
           inputRange: [-1, 1],
@@ -154,10 +155,14 @@ export function useMascotMotion(
       },
       // Ép xuống: bè ngang, thấp đi. Thả ra lò xo lố qua giá trị 0 thành vươn cao rồi mới chốt.
       {
-        scaleX: press.interpolate({
-          inputRange: [0, 1],
-          outputRange: [1, 1.07],
-        }),
+        // Một khoá scaleX duy nhất: co bề ngang khi "xoay người" nhân với ép bè ngang khi chạm.
+        scaleX: Animated.multiply(
+          turn.interpolate({
+            inputRange: [-1, 0, 1],
+            outputRange: [0.93, 1, 0.93],
+          }),
+          press.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }),
+        ),
       },
       {
         scaleY: press.interpolate({

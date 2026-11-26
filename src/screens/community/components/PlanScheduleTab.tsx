@@ -104,10 +104,9 @@ export function PlanScheduleTab({
           }
         />
       )}
-      {selected?.stops[0] ? (
+      {selected?.stops[0]?.photo.uri ? (
         <T size={F.caption} color={C.muted} style={{ textAlign: 'center' }}>
-          Ảnh điểm dừng có thể là ảnh minh hoạ theo loại địa điểm (Wikimedia
-          Commons). {photoCredit(selected.stops[0].photo)}
+          {photoCredit(selected.stops[0].photo)}
         </T>
       ) : null}
     </View>

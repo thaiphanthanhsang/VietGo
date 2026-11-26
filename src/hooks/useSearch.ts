@@ -5,6 +5,7 @@ import type { Coordinates } from '../types/location';
 import type { SearchHit } from '../types/search';
 import { distanceInMeters } from '../utils/distance';
 import { removeAccents } from '../utils/text';
+import { usePlacePhotos } from './usePlacePhotos';
 
 const MIN_QUERY_LENGTH = 2;
 const DEBOUNCE_MS = 350;
@@ -89,5 +90,16 @@ export function useSearch(query: string, near: Coordinates | null) {
     return () => clearTimeout(timer);
   }, [keyword, near?.lat, near?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { ...state, isSearching: keyword.length >= MIN_QUERY_LENGTH };
+  // Kết quả tìm kiếm chỉ dùng ảnh đã có trên Firestore (không tìm mới cho kết quả tạm).
+  const nearbyHits = usePlacePhotos(state.nearbyHits, { readOnly: true });
+  const everywhereHits = usePlacePhotos(state.everywhereHits, {
+    readOnly: true,
+  });
+
+  return {
+    ...state,
+    nearbyHits,
+    everywhereHits,
+    isSearching: keyword.length >= MIN_QUERY_LENGTH,
+  };
 }

@@ -42,7 +42,6 @@ export function PlanCard({
       <Card style={{ borderRadius: R.card, ...shadow }}>
         <PlaceImage
           photo={province ? provincePhoto(province.name) : undefined}
-          showIllustrativeBadge={false}
           style={{ height: 150 }}
         />
         <View style={{ padding: S.lg, gap: S.sm }}>

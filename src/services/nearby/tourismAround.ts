@@ -13,7 +13,8 @@ const TOURISM_CATEGORIES = [
   'entertainment.zoo',
   'entertainment.aquarium',
 ];
-const TOURISM_LIMIT = 40;
+// Lấy dư (nhiều mục bị loại vì không tên, tượng đài/tưởng niệm hoặc trùng với Wikidata) để sau khi lọc vẫn đủ điểm.
+const TOURISM_LIMIT = 80;
 
 /** Điểm tham quan, thiên nhiên, công viên quanh (lat, lng) trong bán kính `radius` mét (OpenStreetMap qua Geoapify). */
 export async function tourismAround(
