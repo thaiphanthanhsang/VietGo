@@ -175,6 +175,17 @@ Nhờ vậy màn hình không biết dữ liệu đến từ đâu; muốn đổ
 ## Dữ liệu trên Firestore
 
 
+
+### Âm thanh và rung cho thông báo trong app
+
+Mỗi thông báo (toast; hộp thoại chỉ khi báo lỗi) kèm **rung** và **âm thanh** theo loại: thành công (ting cao nhẹ), thông tin (tiếng ngắn dịu), cảnh báo (hai nhịp), lỗi (hai nốt trầm đi xuống, rung dài hơn), có người thích (hai nốt vui đi lên). Cách làm nằm ở `src/feedback/`:
+- `alertPlan.ts` (dùng chung): kiểu rung và âm của từng loại, giới hạn tần suất (âm cách nhau ≥ 1,5 giây, rung ≥ 0,5 giây) để thông báo liên tiếp không kêu dồn dập.
+- `feedbackAlert.ts` (mỗi dự án một bản): React Native dùng `Vibration` và `react-native-sound` (module native, **phải build lại app Android** sau khi cài; cần quyền `VIBRATE`); Expo dùng `expo-haptics` và `expo-audio`. Chưa có phần native thì không có tiếng nhưng app không lỗi.
+- Công tắc **Cài đặt, Âm thanh và rung** (mặc định bật, lưu trên máy). Âm theo công tắc im lặng của điện thoại.
+- Tệp âm thanh `src/assets/sounds/*.wav` do dự án tự tổng hợp (sóng sin tắt dần), không dính bản quyền.
+
+Giới hạn: chỉ hoạt động khi app đang mở. Thông báo đẩy khi app đã tắt cần máy chủ (Cloud Functions, gói Blaze). iPhone chỉ rung một nhịp cố định trong bản React Native.
+
 ### Ảnh địa điểm tự tìm (Google Maps qua SerpApi, bản demo)
 
 Địa điểm chưa có ảnh thật (OpenStreetMap không có thẻ ảnh, Wikidata không có ảnh chính) được tìm ảnh trong `src/services/placePhotos`. Gói miễn phí của SerpApi chỉ có **250 lượt/tháng**, nên mọi bước đều tránh gọi trùng:
