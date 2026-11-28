@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { APP_NAME, APP_VERSION } from '../../constants/app';
 import { useAuth } from '../../hooks/useAuth';
+import { useSoundHaptics } from '../../hooks/useSoundHaptics';
 import type { AppStackParamList } from '../../types/navigation';
 import { ListRow } from '../../ui/ListRow';
 import { ScreenHeader } from '../../ui/ScreenHeader';
@@ -17,6 +18,7 @@ type Props = NativeStackScreenProps<AppStackParamList, 'Settings'>;
 /** Cài đặt: tài khoản (đổi mật khẩu), quyền riêng tư (vị trí), thông tin ứng dụng và đăng xuất. */
 export function SettingsScreen({ navigation }: Props) {
   const { user, sendPasswordReset, signOut } = useAuth();
+  const [soundHaptics, setSoundHaptics] = useSoundHaptics();
   // Chỉ tài khoản đăng ký bằng email mới có mật khẩu để đổi; tài khoản Google thì không.
   const hasPassword = !!user?.providerData.some(
     provider => provider.providerId === 'password',
@@ -89,6 +91,12 @@ export function SettingsScreen({ navigation }: Props) {
         />
 
         <Sect title="Ứng dụng" />
+        <ListRow
+          icon="volume-high"
+          label="Âm thanh và rung"
+          note="Rung và phát tiếng khi có thông báo trong app"
+          toggle={{ value: soundHaptics, onChange: setSoundHaptics }}
+        />
         <ListRow
           icon="help-circle"
           label="Trợ giúp và giới thiệu"

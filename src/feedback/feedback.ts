@@ -1,4 +1,5 @@
 import { Alert } from 'react-native';
+import { alertFeedback } from './feedbackAlert';
 
 /** Loại thông báo; quyết định biểu tượng và màu. */
 export type FeedbackType = 'success' | 'error' | 'warning' | 'info' | 'like';
@@ -59,6 +60,8 @@ export function registerFeedbackHost(
 }
 
 const toast = (options: ToastOptions) => {
+  // Mỗi thông báo kèm rung và âm thanh theo loại (tắt được trong Cài đặt).
+  alertFeedback(options.type ?? 'info');
   // Chưa có nơi hiển thị (rất hiếm, ví dụ lỗi ngay lúc khởi động): dùng hộp thoại hệ thống để không mất thông báo.
   if (!toastListener) {
     Alert.alert(options.title, options.message);
@@ -68,6 +71,8 @@ const toast = (options: ToastOptions) => {
 };
 
 const dialog = (options: DialogOptions) => {
+  // Hộp thoại chỉ rung và kêu khi báo lỗi; hộp xác nhận thường thì im lặng để không làm phiền.
+  if (options.type === 'error') alertFeedback('error');
   if (!dialogListener) {
     Alert.alert(options.title, options.message);
     return;
