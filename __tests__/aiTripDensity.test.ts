@@ -57,10 +57,10 @@ test('accepts 7 days with 7 experiences plus 3 cafes each, restoring real IDs', 
 });
 test('meals and cafes cannot replace the minimum experiences', () => {
   const value = response();
-  value.days[0].stops = value.days[0].stops.filter((_, i) => i < 4 || i >= 7);
+  value.days[0].stops = value.days[0].stops.filter((_, i) => i >= 7);
   expect(() =>
     parseAITrip(value, request, places, 'network', ids, true),
-  ).toThrow('min_5_experiences');
+  ).toThrow('min_1_experiences');
 });
 test('rejects source ID reuse across days', () => {
   const value = response();
@@ -106,3 +106,31 @@ test.each(['Nhà hàng / quán ăn', 'Quán cà phê', 'Khách sạn', 'Homestay
     expect(aiPlaceRole({ ...places[0], kind })).not.toBe('experience');
   },
 );
+
+test.each([1, 3, 4, 6, 7, 8, 10])(
+  'accepts %i stops per day without a fixed five-stop target',
+  count => {
+    const value = response();
+    value.days.forEach(day => {
+      day.stops = day.stops.slice(0, count);
+    });
+    const draft = parseAITrip(value, request, places, 'network', ids, true);
+    expect(draft.days.every(day => day.stops.length === count)).toBe(true);
+  },
+);
+test('accepts one long experience spanning morning and afternoon', () => {
+  const value = response();
+  value.days.forEach(day => {
+    day.stops = [{ ...day.stops[0], time: '08:00', durationMin: 540 }];
+  });
+  expect(() =>
+    parseAITrip(value, request, places, 'network', ids, true),
+  ).not.toThrow();
+});
+test('still rejects more than ten stops per day', () => {
+  const value = response();
+  value.days[0].stops.push({ ...value.days[0].stops[0] });
+  expect(() =>
+    parseAITrip(value, request, places, 'network', ids, true),
+  ).toThrow('one_to_10_stops');
+});

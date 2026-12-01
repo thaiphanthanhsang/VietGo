@@ -48,15 +48,11 @@ export function getAIErrorMessage(error: unknown): string {
   if (/safety|blocked|recitation|prohibited/.test(text))
     return 'AI không thể trả lời nội dung này. Hãy đổi cách hỏi về chuyến du lịch.';
   if (text.includes('ai/not-enough-experiences'))
-    return 'Nguồn hiện có chưa đủ 5 điểm tham quan/trải nghiệm khác nhau mỗi ngày. Hãy giảm số ngày hoặc chọn điểm đến khác; quán ăn và khách sạn không được tính thay.';
-  if (
-    /travel_gap_min_|outside_07_to_22|must_cover_morning_and_afternoon/.test(
-      text,
-    )
-  )
+    return 'Nguồn hiện có chưa có điểm tham quan/trải nghiệm phù hợp. Hãy thử lại hoặc chọn điểm đến khác.';
+  if (/travel_gap_min_|outside_07_to_22/.test(text))
     return 'Lịch trình chưa dành đủ thời gian di chuyển hoặc phân bổ trong ngày chưa hợp lý. Hãy thử tạo lại hoặc giảm số ngày/đổi điểm đến.';
   if (/ai\/plan-infeasible|ai\/insufficient-plan/.test(text))
-    return 'Chưa tạo được lịch trình đủ 5 điểm trải nghiệm/ngày trong giới hạn thời gian và ngân sách. Hãy giảm số ngày, điều chỉnh ngân sách hoặc đổi điểm đến.';
+    return 'Chưa tạo được lịch trình có trải nghiệm phù hợp mỗi ngày trong giới hạn thời gian và ngân sách. Hãy giảm số ngày, điều chỉnh ngân sách hoặc đổi điểm đến.';
   if (text.includes('ai/invalid'))
     return 'Dữ liệu AI chưa hợp lệ hoặc vượt ngân sách. Hãy thử tạo lại hoặc điều chỉnh yêu cầu.';
   if (text.includes('ai/empty'))

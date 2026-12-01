@@ -189,14 +189,6 @@ export function parseAITrip(
         throw new Error(
           `ai/insufficient-plan field=days[${index}].stops condition=min_${AI_MIN_EXPERIENCES}_experiences actual=${count}`,
         );
-      if (
-        !day.stops.some(stop => stop.time < '12:00') ||
-        !day.stops.some(stop => stop.time >= '13:00')
-      )
-        return invalid(
-          `days[${index}].stops`,
-          'must_cover_morning_and_afternoon',
-        );
     });
   }
   const total = days

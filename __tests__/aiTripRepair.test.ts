@@ -4,7 +4,12 @@ import { parseAITrip } from '../src/utils/aiTripValidation';
 import { repairAITrip } from '../src/utils/aiTripRepair';
 
 const photo = { uri: 'https://example.com/a.jpg', illustrative: true };
-const place = (n: number, lat: number, lng: number, kind = 'Du lịch'): TravelPlace => ({
+const place = (
+  n: number,
+  lat: number,
+  lng: number,
+  kind = 'Du lịch',
+): TravelPlace => ({
   id: `place-${n}`,
   name: `Điểm ${n}`,
   lat,
@@ -45,9 +50,13 @@ describe('repairAITrip', () => {
         cost: 50000,
       })),
     );
-    expect(() => parseAITrip(raw, request, places, 'test', ids, true)).toThrow();
+    expect(() =>
+      parseAITrip(raw, request, places, 'test', ids, true),
+    ).toThrow();
     const fixed = repairAITrip(raw, request, places, ids);
-    expect(() => parseAITrip(fixed, request, places, 'test', ids, true)).not.toThrow();
+    expect(() =>
+      parseAITrip(fixed, request, places, 'test', ids, true),
+    ).not.toThrow();
   });
 
   it('rút ngắn thời lượng khi cả ngày vượt 22:00', () => {
@@ -60,7 +69,9 @@ describe('repairAITrip', () => {
       })),
     );
     const fixed = repairAITrip(raw, request, places, ids);
-    expect(() => parseAITrip(fixed, request, places, 'test', ids, true)).not.toThrow();
+    expect(() =>
+      parseAITrip(fixed, request, places, 'test', ids, true),
+    ).not.toThrow();
   });
 
   it('giảm đều chi phí khi tổng vượt ngân sách', () => {
@@ -74,14 +85,31 @@ describe('repairAITrip', () => {
     );
     const fixed = repairAITrip(raw, request, places, ids);
     const parsed = parseAITrip(fixed, request, places, 'test', ids, true);
-    const total = parsed.days.flatMap(d => d.stops).reduce((s, x) => s + x.cost, parsed.extraCost);
+    const total = parsed.days
+      .flatMap(d => d.stops)
+      .reduce((s, x) => s + x.cost, parsed.extraCost);
     expect(total).toBeLessThanOrEqual(request.budgetPerPerson);
   });
 
   it('không đổi địa điểm và trả nguyên dữ liệu sai cấu trúc', () => {
-    expect(repairAITrip('không phải đối tượng', request, places, ids)).toBe('không phải đối tượng');
-    const raw = trip([{ placeId: 'p-lạ', time: '08:00', durationMin: 60, cost: 0 }]);
+    expect(repairAITrip('không phải đối tượng', request, places, ids)).toBe(
+      'không phải đối tượng',
+    );
+    const raw = trip([
+      { placeId: 'p-lạ', time: '08:00', durationMin: 60, cost: 0 },
+    ]);
     const fixed = repairAITrip(raw, request, places, ids) as typeof raw;
     expect(fixed.days[0].stops[0]).toEqual(raw.days[0].stops[0]);
   });
+});
+
+test('does not shift a single long activity to create a separate afternoon start', () => {
+  const raw = trip([
+    { placeId: 'p1', time: '08:00', durationMin: 540, cost: 100000 },
+  ]);
+  const fixed = repairAITrip(raw, request, places, ids);
+  expect(fixed).toEqual(raw);
+  expect(() =>
+    parseAITrip(fixed, request, places, 'test', ids, true),
+  ).not.toThrow();
 });

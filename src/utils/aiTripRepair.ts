@@ -7,8 +7,6 @@ const DAY_START_MIN = 7 * 60;
 const DAY_END_MIN = 22 * 60;
 /** Giờ ưu tiên bắt đầu ngày khi phải xếp lại. */
 const PREFERRED_START_MIN = 8 * 60;
-const NOON_MIN = 12 * 60;
-const AFTERNOON_MIN = 13 * 60;
 const MIN_DURATION = 30;
 const MAX_DURATION = 600;
 
@@ -128,22 +126,6 @@ function repairDay(
     if (endOf(slots) > DAY_END_MIN) return null;
   }
 
-  // Phải có điểm buổi sáng (trước 12:00) và buổi chiều (từ 13:00): dịch cả ngày nếu thiếu.
-  if (!slots.some(slot => slot.start < NOON_MIN)) {
-    const shift = Math.min(
-      slots[0].start - DAY_START_MIN,
-      slots[0].start - PREFERRED_START_MIN,
-    );
-    if (shift > 0) slots.forEach(slot => (slot.start -= shift));
-  }
-  if (!slots.some(slot => slot.start >= AFTERNOON_MIN)) {
-    const last = slots[slots.length - 1];
-    const needed = AFTERNOON_MIN - last.start;
-    const room = DAY_END_MIN - endOf(slots);
-    if (needed > 0 && needed <= room)
-      slots.forEach(slot => (slot.start += needed));
-  }
-
   return {
     ...day,
     stops: slots.map(slot => ({
@@ -194,7 +176,7 @@ function fitBudget(
 
 /**
  * Sửa những lỗi nhỏ mà AI thường mắc trước khi kiểm tra nghiêm ngặt: giờ chưa đủ thời gian di chuyển,
- * quá 22:00, thiếu buổi sáng/chiều, chi phí vượt ngân sách một chút. Không thêm, bớt hay đổi địa điểm,
+ * quá 22:00, chi phí vượt ngân sách một chút. Không thêm, bớt hay đổi địa điểm,
  * nên mọi địa điểm vẫn là địa điểm thật trong danh sách nguồn. Dữ liệu sai cấu trúc được trả về nguyên
  * trạng để bước kiểm tra báo lỗi.
  */
