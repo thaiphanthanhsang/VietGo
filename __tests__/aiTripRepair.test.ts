@@ -39,6 +39,9 @@ const trip = (stops: object[], extraCost = 0) => ({
   days: [{ dayNumber: 1, theme: 'Một ngày', stops }],
 });
 
+beforeEach(() => jest.spyOn(console, 'info').mockImplementation(() => {}));
+afterEach(() => jest.restoreAllMocks());
+
 describe('repairAITrip', () => {
   it('sửa giờ xếp sát nhau thành đủ thời gian di chuyển để qua bước kiểm tra', () => {
     // Mỗi điểm 60 phút và bắt đầu ngay khi điểm trước kết thúc: thiếu thời gian di chuyển.
@@ -59,7 +62,7 @@ describe('repairAITrip', () => {
     ).not.toThrow();
   });
 
-  it('rút ngắn thời lượng khi cả ngày vượt 22:00', () => {
+  it('không rút ngắn tham quan để nhồi thêm giờ nghỉ khi quá 22:00', () => {
     const raw = trip(
       ['p1', 'p2', 'p3', 'p4', 'p5'].map((placeId, i) => ({
         placeId,
@@ -69,9 +72,15 @@ describe('repairAITrip', () => {
       })),
     );
     const fixed = repairAITrip(raw, request, places, ids);
-    expect(() =>
-      parseAITrip(fixed, request, places, 'test', ids, true),
-    ).not.toThrow();
+    const parsed = parseAITrip(fixed, request, places, 'test', ids, true);
+    expect(parsed.days[0].stops.map(stop => stop.id)).toEqual([
+      'place-1',
+      'place-2',
+    ]);
+    expect(parsed.days[0].stops.every(stop => stop.durationMin === 240)).toBe(
+      true,
+    );
+    expect(raw.days[0].stops).toHaveLength(5);
   });
 
   it('giảm đều chi phí khi tổng vượt ngân sách', () => {
@@ -112,4 +121,66 @@ test('does not shift a single long activity to create a separate afternoon start
   expect(() =>
     parseAITrip(fixed, request, places, 'test', ids, true),
   ).not.toThrow();
+});
+
+test('adds one hour rest plus source-based travel, preserving visit duration', () => {
+  const nearby = places.map(p => ({ ...p, lat: 16, lng: 108 }));
+  const raw = trip([
+    { placeId: 'p1', time: '05:00', durationMin: 60, cost: 0 },
+    { placeId: 'p2', time: '06:15', durationMin: 60, cost: 0 },
+  ]);
+  const fixed = repairAITrip(raw, request, nearby, ids) as typeof raw;
+  expect(fixed.days[0].stops).toEqual([
+    { placeId: 'p1', time: '05:00', durationMin: 60, cost: 0 },
+    { placeId: 'p2', time: '07:15', durationMin: 60, cost: 0 },
+  ]);
+  expect(() =>
+    parseAITrip(fixed, request, nearby, 'test', ids, true),
+  ).not.toThrow();
+});
+
+test('keeps every stop when the day already fits', () => {
+  const raw = trip([
+    { placeId: 'p1', time: '05:00', durationMin: 60, cost: 10000 },
+    { placeId: 'p2', time: '08:00', durationMin: 60, cost: 20000 },
+  ]);
+  expect(repairAITrip(raw, request, places, ids)).toEqual(raw);
+});
+test('removes only the overflowing tail and keeps the final one-hour rest', () => {
+  const raw = trip([
+    { placeId: 'p1', time: '17:00', durationMin: 60, cost: 10000 },
+    { placeId: 'p2', time: '20:00', durationMin: 60, cost: 20000 },
+    { placeId: 'p3', time: '21:00', durationMin: 60, cost: 30000 },
+  ]);
+  const fixed = repairAITrip(raw, request, places, ids);
+  const draft = parseAITrip(fixed, request, places, 'test', ids, true);
+  expect(draft.days[0].stops.map(stop => stop.time)).toEqual([
+    '17:00',
+    '20:00',
+  ]);
+  expect(draft.days[0].stops.map(stop => stop.cost)).toEqual([10000, 20000]);
+});
+test('never trims away the only experience just to retain a food-only day', () => {
+  const source = places.map((p, i) => ({
+    ...p,
+    lat: 16,
+    lng: 108,
+    kind: i === 1 ? 'Du lịch' : 'Quán cà phê',
+  }));
+  const raw = trip([
+    { placeId: 'p1', time: '19:00', durationMin: 60, cost: 10000 },
+    { placeId: 'p2', time: '20:00', durationMin: 60, cost: 20000 },
+  ]);
+  const fixed = repairAITrip(raw, request, source, ids);
+  const draft = parseAITrip(fixed, request, source, 'test', ids, true);
+  expect(draft.days[0].stops.map(stop => stop.id)).toEqual(['place-2']);
+  expect(draft.days[0].stops[0].time).toBe('20:00');
+});
+test('rejects an impossible single stop instead of returning an empty day', () => {
+  const raw = trip([
+    { placeId: 'p1', time: '21:00', durationMin: 120, cost: 0 },
+  ]);
+  expect(() => repairAITrip(raw, request, places, ids)).toThrow(
+    'visit_and_rest_outside_05_to_22',
+  );
 });

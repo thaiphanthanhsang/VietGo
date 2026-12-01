@@ -2,6 +2,7 @@ import {
   AI_MAX_STOPS,
   AI_MIN_EXPERIENCES,
   AI_COST_NOTE,
+  AI_REST_MINUTES,
 } from '../../constants/ai';
 import { NO_PHOTO } from '../../data/noPhoto';
 import { getProvinceById } from '../../data/provinces';
@@ -69,10 +70,12 @@ DI CHUYỂN:
 ĂN UỐNG VÀ NGHỈ NGƠI:
 - Ăn sáng 06:30–09:00 (30–60 phút), trưa 11:30–13:30 (45–90 phút), tối 17:30–20:30 (45–90 phút); linh hoạt theo lịch nhưng không bỏ bữa.
 - Cà phê 60–120 phút. Chọn role=food phù hợp sở thích, ngân sách, gần điểm tham quan hoặc trên tuyến đường; tránh đi xa chỉ để ăn.
-- Nghỉ trưa 30–90 phút; cân nhắc nghỉ 15–30 phút sau mỗi 2–3 giờ hoạt động liên tục.
+- Bắt buộc thêm ${AI_REST_MINUTES} phút nghỉ giải lao SAU MỖI địa điểm, kể cả điểm ăn uống và điểm cuối ngày. Không cộng phần nghỉ này vào durationMin; thể hiện bằng khoảng trống thời gian, không tạo địa điểm giả.
+- Giờ điểm tiếp theo >= giờ điểm trước + durationMin + ${AI_REST_MINUTES} phút nghỉ + thời gian di chuyển. Điểm cuối phải hoàn thành cả phần nghỉ trước 22:00.
+- Tính tổng số điểm theo quỹ thời gian: tham quan + ${AI_REST_MINUTES} phút nghỉ cho từng điểm + di chuyển + ăn uống/dự phòng không vượt 05:00–22:00. Giảm số điểm khi cần, không cắt thời lượng tham quan hoặc giờ nghỉ để nhồi thêm điểm.
 - Sau trekking, leo núi, đi bộ nhiều hoặc vui chơi cả ngày, ưu tiên nghỉ; tránh hoạt động nặng liên tiếp, cân bằng cường độ giữa các ngày.
 - Có thể ăn uống, nghỉ ngơi ngay tại khu du lịch, bãi biển hoặc quán cà phê; không bắt buộc thêm quán riêng nếu đã đáp ứng nhu cầu.
-- Có thể kết hợp ăn và nghỉ nếu đủ thời gian. Không tính trùng thời lượng; không tạo placeId giả, dùng khoảng trống giữa các điểm khi cần.
+- Không gộp 60 phút nghỉ bắt buộc vào giờ tham quan, ăn uống hoặc di chuyển. Những khoảng nghỉ khác không tính trùng với phần nghỉ bắt buộc này.
 
 DỰ PHÒNG:
 - Dành 45–90 phút/ngày, tăng đến 90–120 phút nếu di chuyển xa, hoạt động dài hoặc dễ phát sinh.
@@ -80,11 +83,11 @@ DỰ PHÒNG:
 - Phân bổ vào khoảng trống hoặc cuối ngày, không tính trùng phần dự phòng đã có. Không cần lấp đầy mọi khung giờ.
 
 LỊCH TRONG NGÀY:
-- Hoạt động trong 07:00–22:00, ưu tiên kết thúc 19:00–21:00; kéo dài đến 22:00 nếu có hoạt động tối phù hợp.
+- Hoạt động trong 05:00–22:00, ưu tiên kết thúc 19:00–21:00; kéo dài đến 22:00 nếu có hoạt động tối phù hợp.
 - Sáng ưu tiên ngoài trời, hoạt động dài hoặc cần nhiều năng lượng; trưa ăn, nghỉ hoặc trong nhà; chiều tham quan vừa sức; tối ăn uống, dạo phố, cà phê, ngắm cảnh hoặc nghỉ.
 - Linh hoạt theo thời tiết, địa điểm, sở thích và giờ mở cửa đáng tin cậy. Không bắt buộc hoạt động đủ bốn buổi hoặc đi chơi mỗi tối.
 - Ngày đầu/cuối tính thời gian đến, nhận/trả phòng, rời điểm đến nếu có thông tin.
-- Giờ HH:MM, mọi điểm kết thúc không muộn hơn 22:00.
+- Giờ HH:MM; mỗi điểm kết thúc cùng phần nghỉ sau điểm không muộn hơn 22:00. Chọn điểm đầu phù hợp từ 05:00, tôn trọng giờ mở cửa.
 
 KIỂM TRA:
 - Tổng thời gian tham quan + di chuyển + ăn uống + nghỉ ngơi + dự phòng phải nằm trong quỹ thời gian ngày; không chồng chéo hoặc tính trùng.
@@ -231,9 +234,12 @@ export function generateAITrip(request: AITripRequest, signal: AbortSignal) {
                           'Exact placeId from supplied places; use each only once in the trip',
                       }),
                       time: Schema.string({
-                        description: 'HH:MM, 00:00–23:59',
+                        description:
+                          'HH:MM, 05:00–22:00; include 60 minutes rest after every stop plus travel before the next.',
                       }),
                       durationMin: Schema.integer({
+                        description:
+                          'Visit duration only; excludes the separate 60-minute rest and travel.',
                         minimum: 30,
                         maximum: 600,
                       }),
@@ -264,6 +270,7 @@ export function generateAITrip(request: AITripRequest, signal: AbortSignal) {
         model.generateContent(
           JSON.stringify({
             request,
+            restAfterEachStopMinutes: AI_REST_MINUTES,
             destination: province.name,
             places: places.map((p, index) => ({
               placeId: `p${index + 1}`,

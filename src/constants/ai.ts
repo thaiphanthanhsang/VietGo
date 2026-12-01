@@ -13,3 +13,8 @@ export const AI_MAX_STOPS = 10;
 export const AI_MAX_BUDGET = 100000000;
 export const AI_COST_NOTE =
   'Chi phí do AI đề xuất là ước tính, cần kiểm tra lại trước khi đi.';
+
+export const AI_DAY_START_MIN = 5 * 60;
+export const AI_DAY_END_MIN = 22 * 60;
+/** Separate from visit duration and travel, including after the final stop. */
+export const AI_REST_MINUTES = 60;

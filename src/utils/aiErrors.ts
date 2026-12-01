@@ -14,6 +14,10 @@ export function getAIErrorMessage(error: unknown): string {
   const text = `${value?.code ?? ''} ${value?.message ?? ''} ${
     value?.status ?? value?.customData?.status ?? ''
   }`.toLowerCase();
+  if (text.includes('visit_and_rest_outside_05_to_22'))
+    return 'Không thể xếp ngay cả điểm trải nghiệm còn lại cùng 1 giờ nghỉ trong khung 05:00–22:00. Hãy tạo lại lịch trình với giờ bắt đầu phù hợp.';
+  if (text.includes('rest_and_travel_gap_min_'))
+    return 'Giữa các địa điểm cần đủ 1 giờ nghỉ giải lao và thời gian di chuyển riêng. Hãy điều chỉnh giờ hoặc tạo lại.';
   if (stage.startsWith('firestore') || text.includes('firestore/'))
     return 'Không đọc/lưu được dữ liệu Firestore. Kiểm tra mạng, đăng nhập và Firestore Rules.';
   if (stage === 'planner.json' || value?.name === 'SyntaxError')
