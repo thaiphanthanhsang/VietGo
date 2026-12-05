@@ -26,4 +26,6 @@ export type AITripDraft = {
   /** Chi phí ngoài điểm dừng, mỗi người, cho cả chuyến. */
   extraCost: number;
   source: string;
+  /** Rest policy for this generated preview, rechecked before saving. */
+  restMinutes?: number;
 };

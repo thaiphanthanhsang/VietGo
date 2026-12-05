@@ -1,4 +1,7 @@
 import {
+  AI_DAY_START_MIN,
+  AI_DAY_END_MIN,
+  AI_REST_MINUTES,
   AI_COST_NOTE,
   AI_MAX_BUDGET,
   AI_MAX_DAYS,
@@ -82,8 +85,11 @@ export function parseAITrip(
   source: string,
   sourceIds?: ReadonlyMap<string, string>,
   requireFullDays = false,
+  restMinutes = requireFullDays ? AI_REST_MINUTES : 0,
 ): AITripDraft {
   validateAITripRequest(request);
+  integer(restMinutes, 0, AI_REST_MINUTES, 'restMinutes');
+  const checkTiming = requireFullDays || restMinutes > 0;
   const root = record(value, 'root');
   keys(root, ['title', 'days', 'extraCost', 'status'], 'root');
   if (requireFullDays) {
@@ -149,20 +155,24 @@ export function parseAITrip(
           `${path}.durationMin`,
         );
         const travel =
-          requireFullDays && previousPlace
+          checkTiming && previousPlace
             ? aiTravelMinutes(previousPlace, place)
             : 15;
-        if (start < previousEnd + (previousPlace ? travel : 0))
+        if (start < previousEnd + (previousPlace ? restMinutes + travel : 0))
           return invalid(
             `${path}.time`,
-            requireFullDays
-              ? `travel_gap_min_${travel}_minutes`
+            checkTiming
+              ? `rest_and_travel_gap_min_${restMinutes + travel}_minutes`
               : 'overlap_or_less_than_15_min_gap',
           );
         if (start + durationMin > 1440)
           return invalid(`${path}.durationMin`, 'ends_after_midnight');
-        if (requireFullDays && (start < 420 || start + durationMin > 1320))
-          return invalid(`${path}.time`, 'outside_07_to_22');
+        if (
+          checkTiming &&
+          (start < AI_DAY_START_MIN ||
+            start + durationMin + restMinutes > AI_DAY_END_MIN)
+        )
+          return invalid(`${path}.time`, 'visit_and_rest_outside_05_to_22');
         previousEnd = start + durationMin;
         previousPlace = place;
         return {
@@ -175,7 +185,9 @@ export function parseAITrip(
           time,
           durationMin,
           cost: integer(stop.cost, 0, request.budgetPerPerson, `${path}.cost`),
-          note: AI_COST_NOTE,
+          note: restMinutes
+            ? `${AI_COST_NOTE} Nghỉ giải lao ${restMinutes} phút sau địa điểm này, chưa bao gồm di chuyển.`
+            : AI_COST_NOTE,
         };
       }),
     };
@@ -188,14 +200,6 @@ export function parseAITrip(
       if (count < AI_MIN_EXPERIENCES)
         throw new Error(
           `ai/insufficient-plan field=days[${index}].stops condition=min_${AI_MIN_EXPERIENCES}_experiences actual=${count}`,
-        );
-      if (
-        !day.stops.some(stop => stop.time < '12:00') ||
-        !day.stops.some(stop => stop.time >= '13:00')
-      )
-        return invalid(
-          `days[${index}].stops`,
-          'must_cover_morning_and_afternoon',
         );
     });
   }
@@ -210,6 +214,7 @@ export function parseAITrip(
     places,
     extraCost,
     source,
+    ...(restMinutes ? { restMinutes } : {}),
   };
 }
 
@@ -233,5 +238,8 @@ export function validateAITripDraft(draft: AITripDraft): AITripDraft {
     draft.input,
     draft.places,
     draft.source,
+    undefined,
+    false,
+    draft.restMinutes ?? 0,
   );
 }

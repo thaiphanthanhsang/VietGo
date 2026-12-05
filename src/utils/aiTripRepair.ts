@@ -1,14 +1,13 @@
 import type { AITripRequest } from '../types/ai';
 import type { TravelPlace } from '../types/place';
-import { aiTravelMinutes } from './aiPlaces';
+import { aiDebug } from './aiDiagnostics';
+import { aiPlaceRole, aiTravelMinutes } from './aiPlaces';
 
-/** Khung giờ hoạt động mỗi ngày (phút từ 00:00): 07:00 đến 22:00. */
-const DAY_START_MIN = 7 * 60;
-const DAY_END_MIN = 22 * 60;
-/** Giờ ưu tiên bắt đầu ngày khi phải xếp lại. */
-const PREFERRED_START_MIN = 8 * 60;
-const NOON_MIN = 12 * 60;
-const AFTERNOON_MIN = 13 * 60;
+import {
+  AI_DAY_START_MIN as DAY_START_MIN,
+  AI_DAY_END_MIN as DAY_END_MIN,
+  AI_REST_MINUTES,
+} from '../constants/ai';
 const MIN_DURATION = 30;
 const MAX_DURATION = 600;
 
@@ -54,7 +53,10 @@ function pack(slots: Slot[], firstStart: number) {
     const wanted =
       index === 0
         ? Math.max(slot.start, firstStart)
-        : Math.max(slot.start, cursor + gapBefore(slots, index));
+        : Math.max(
+            slot.start,
+            cursor + AI_REST_MINUTES + gapBefore(slots, index),
+          );
     // Làm tròn LÊN 5 phút ngay tại đây: làm tròn sau khi xếp có thể làm hẹp khoảng cách giữa hai điểm.
     slot.start = ceil5(wanted);
     cursor = slot.start + slot.duration;
@@ -63,13 +65,13 @@ function pack(slots: Slot[], firstStart: number) {
 
 const endOf = (slots: Slot[]) => {
   const last = slots[slots.length - 1];
-  return last.start + last.duration;
+  return last.start + last.duration + AI_REST_MINUTES;
 };
 
 /**
- * Chỉnh phần giờ của một ngày cho đúng quy tắc mà không đổi địa điểm hay thứ tự: AI rất hay xếp giờ
+ * Chỉnh giờ và bỏ bớt điểm cuối nếu ngày quá tải, giữ thứ tự các điểm còn lại: AI rất hay xếp giờ
  * sát nhau hoặc quá 22:00. Giữ giờ AI chọn khi đã hợp lệ, chỉ đẩy giờ khi chưa đủ thời gian di chuyển;
- * nếu cả ngày không vừa khung 07:00–22:00 thì rút ngắn thời lượng từng điểm theo tỉ lệ (tối thiểu 30 phút).
+ * dành đủ 60 phút nghỉ sau mỗi điểm, không rút ngắn thời lượng tham quan để ép vừa ngày.
  * Trả `null` nếu ngày không chỉnh được (để bước kiểm tra báo lỗi như bình thường).
  */
 function repairDay(
@@ -85,64 +87,63 @@ function repairDay(
     const place = byId.get(ids.get(suppliedId) ?? suppliedId);
     const start = toMinutes(raw.time);
     const duration = raw.durationMin;
-    if (!place || start === null || typeof duration !== 'number') return null;
+    if (
+      !place ||
+      start === null ||
+      typeof duration !== 'number' ||
+      !Number.isSafeInteger(duration) ||
+      duration < MIN_DURATION ||
+      duration > MAX_DURATION
+    )
+      return null;
     slots.push({
       stop: raw,
       place,
       start,
-      duration: Math.min(
-        MAX_DURATION,
-        Math.max(MIN_DURATION, Math.round(duration)),
-      ),
+      duration,
     });
   }
   // AI đôi khi liệt kê không theo thứ tự giờ.
   slots.sort((a, b) => a.start - b.start);
 
-  const firstStart = Math.max(DAY_START_MIN, slots[0].start);
-  pack(slots, firstStart);
-
-  // Cả ngày vượt 22:00: rút ngắn thời lượng theo tỉ lệ rồi xếp lại từ giờ bắt đầu ưu tiên. Làm tròn giờ
-  // lên 5 phút có thể đẩy quá giờ một chút nên thu nhỏ thêm dần cho tới khi vừa khung.
-  if (endOf(slots) > DAY_END_MIN) {
-    const original = slots.map(slot => slot.duration);
-    const travel = slots.reduce(
-      (sum, _slot, index) => sum + gapBefore(slots, index),
-      0,
-    );
-    const available = DAY_END_MIN - PREFERRED_START_MIN - travel;
-    if (available < slots.length * MIN_DURATION) return null;
-    let scale = Math.min(1, available / original.reduce((a, b) => a + b, 0));
-    for (let attempt = 0; attempt < 14; attempt++) {
-      slots.forEach((slot, index) => {
-        slot.duration = Math.max(
-          MIN_DURATION,
-          Math.floor((original[index] * scale) / 5) * 5,
-        );
-        slot.start = PREFERRED_START_MIN;
-      });
-      pack(slots, PREFERRED_START_MIN);
-      if (endOf(slots) <= DAY_END_MIN) break;
-      scale *= 0.92;
+  const originalCount = slots.length;
+  const arrange = () => {
+    // Start again from the original requested times after removing a stop;
+    // do not carry a delay from a stop that no longer exists.
+    slots.forEach(slot => {
+      slot.start = toMinutes(slot.stop.time)!;
+    });
+    pack(slots, Math.max(DAY_START_MIN, slots[0].start));
+  };
+  arrange();
+  while (endOf(slots) > DAY_END_MIN && slots.length > 1) {
+    const experienceCount = slots.filter(
+      slot => aiPlaceRole(slot.place) === 'experience',
+    ).length;
+    let removable = -1;
+    for (let i = slots.length - 1; i >= 0; i--) {
+      if (aiPlaceRole(slots[i].place) !== 'experience' || experienceCount > 1) {
+        removable = i;
+        break;
+      }
     }
-    if (endOf(slots) > DAY_END_MIN) return null;
+    if (removable < 0) break;
+    slots.splice(removable, 1);
+    arrange();
   }
-
-  // Phải có điểm buổi sáng (trước 12:00) và buổi chiều (từ 13:00): dịch cả ngày nếu thiếu.
-  if (!slots.some(slot => slot.start < NOON_MIN)) {
-    const shift = Math.min(
-      slots[0].start - DAY_START_MIN,
-      slots[0].start - PREFERRED_START_MIN,
+  if (endOf(slots) > DAY_END_MIN)
+    throw new Error(
+      'ai/invalid field=days.stops condition=visit_and_rest_outside_05_to_22',
     );
-    if (shift > 0) slots.forEach(slot => (slot.start -= shift));
-  }
-  if (!slots.some(slot => slot.start >= AFTERNOON_MIN)) {
-    const last = slots[slots.length - 1];
-    const needed = AFTERNOON_MIN - last.start;
-    const room = DAY_END_MIN - endOf(slots);
-    if (needed > 0 && needed <= room)
-      slots.forEach(slot => (slot.start += needed));
-  }
+  if (slots.length < originalCount)
+    aiDebug('planner.trim', {
+      dayNumber: typeof day.dayNumber === 'number' ? day.dayNumber : 0,
+      originalStops: originalCount,
+      retainedStops: slots.length,
+      removedStops: originalCount - slots.length,
+      endMinutesIncludingRest: endOf(slots),
+      reason: 'fit_visit_rest_and_travel_before_22',
+    });
 
   return {
     ...day,
@@ -194,7 +195,7 @@ function fitBudget(
 
 /**
  * Sửa những lỗi nhỏ mà AI thường mắc trước khi kiểm tra nghiêm ngặt: giờ chưa đủ thời gian di chuyển,
- * quá 22:00, thiếu buổi sáng/chiều, chi phí vượt ngân sách một chút. Không thêm, bớt hay đổi địa điểm,
+ * quá 22:00, chi phí vượt ngân sách một chút. Chỉ bớt điểm khi không đủ giờ, không tạo điểm mới,
  * nên mọi địa điểm vẫn là địa điểm thật trong danh sách nguồn. Dữ liệu sai cấu trúc được trả về nguyên
  * trạng để bước kiểm tra báo lỗi.
  */

@@ -129,8 +129,12 @@ export function searchHitToStop(
   };
 }
 
-/** 45 → "45 phút"; 60 → "1 giờ"; 90 → "1,5 giờ"; 120 → "2 giờ". */
-export const formatDuration = (minutes: number) =>
-  minutes < 60
-    ? `${minutes} phút`
-    : `${String(minutes / 60).replace('.', ',')} giờ`;
+/** 55 → "55 phút"; 355 → "5 giờ 55 phút"; 360 → "6 giờ". */
+export const formatDuration = (minutes: number) => {
+  if (minutes < 60) return `${minutes} phút`;
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return remainingMinutes
+    ? `${hours} giờ ${remainingMinutes} phút`
+    : `${hours} giờ`;
+};
